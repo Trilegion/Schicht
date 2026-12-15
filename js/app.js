@@ -148,7 +148,9 @@
   let passCode = null;
 
   function setInput(el, value, digits = 2) {
-    el.value = Number(value.toFixed(digits)).toLocaleString('de-DE', { maximumFractionDigits: digits });
+    // type=number akzeptiert nur Punkt-Dezimalwerte — Kommas würden still verworfen
+    const v = Number(Number(value).toFixed(digits));
+    el.value = Number.isFinite(v) ? String(v) : '';
   }
   function num(el, fallback) {
     const v = parseFloat(String(el.value).replace(',', '.'));
@@ -397,8 +399,8 @@
     const c = document.createElement('canvas');
     c.width = 880;
     c.height = 640;
-    const ctx = c.getContext('2d');
-
+    const ctx = c.getContext && c.getContext('2d');
+    if (!ctx) return;
     ctx.fillStyle = '#f3f0e9';
     ctx.fillRect(0, 0, c.width, c.height);
 

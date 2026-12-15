@@ -61,12 +61,41 @@ body {
   transition: background 0.25s ease, color 0.25s ease;
 }
 
+/* ---------- Topbar mit Logo ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+  color: var(--text);
+}
+.logo { width: 30px; height: 30px; display: block; }
+.brand-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
 /* ---------- Theme-Toggle ---------- */
 .theme-toggle {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 50;
+  position: relative;
   width: 52px;
   height: 28px;
   border: 1px solid var(--border-strong);
@@ -624,7 +653,10 @@ input[type="range"]::-moz-range-thumb {
 }
 .foot-left { display: flex; align-items: center; gap: 8px; }
 .foot-left b { color: var(--text-dim); }
-.brand-mark.small { font-size: 13px; color: var(--accent); }
+.foot-right { white-space: nowrap; }
+.logo.small { width: 18px; height: 18px; }
+.toggle-label { display: inline-flex; align-items: center; gap: 8px; }
+.col-inputs { min-width: 0; }
 
 /* ---------- Filament-Combobox ---------- */
 .combobox { position: relative; }

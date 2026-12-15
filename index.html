@@ -16,10 +16,28 @@
   </script>
 </head>
 <body>
-  <button class="theme-toggle" id="theme-toggle" aria-label="Design wechseln" title="Design wechseln">
-    <span class="theme-icon-sun">☀</span>
-    <span class="theme-icon-moon">☾</span>
-  </button>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#5b93ff"/>
+              <stop offset="1" stop-color="#2f6ae0"/>
+            </linearGradient>
+          </defs>
+          <path d="M16 2 30 9.5 16 17 2 9.5Z" fill="url(#lg)"/>
+          <path d="M5 13.2 16 19l11-5.8 3 1.55L16 22 2 14.75Z" fill="url(#lg)" opacity=".62"/>
+          <path d="M5 19.2 16 25l11-5.8 3 1.55L16 28 2 20.75Z" fill="url(#lg)" opacity=".3"/>
+        </svg>
+        <span class="brand-name">Schicht</span>
+      </a>
+      <button class="theme-toggle" id="theme-toggle" aria-label="Design wechseln" title="Design wechseln">
+        <span class="theme-icon-sun">☀</span>
+        <span class="theme-icon-moon">☾</span>
+      </button>
+    </div>
+  </header>
 
   <main class="layout">
 
@@ -237,7 +255,10 @@
   </main>
 
   <footer class="foot">
-    <div class="foot-left"><span class="brand-mark small">◈</span> <b>Schicht</b> — Kalkulation für 3D-Druck.</div>
+    <div class="foot-left">
+      <svg class="logo small" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 30 9.5 16 17 2 9.5Z" fill="#3d7bfd"/><path d="M5 13.2 16 19l11-5.8 3 1.55L16 22 2 14.75Z" fill="#3d7bfd" opacity=".62"/><path d="M5 19.2 16 25l11-5.8 3 1.55L16 28 2 20.75Z" fill="#3d7bfd" opacity=".3"/></svg>
+      <b>Schicht</b> — Kalkulation für 3D-Druck.
+    </div>
     <div class="foot-right">Preisstand <span id="price-date"></span> · Kein offizielles Bambu Lab-Produkt.</div>
   </footer>
 
