@@ -12,11 +12,18 @@
   }
 
   // ---------- Theme ----------
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  function updateThemeColor() {
+    if (!metaTheme) return;
+    metaTheme.setAttribute('content', document.documentElement.getAttribute('data-theme') === 'dark' ? '#0a0a0b' : '#f0eee6');
+  }
+  updateThemeColor();
   $('theme-toggle').addEventListener('click', () => {
     const root = document.documentElement;
     const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
     try { localStorage.setItem('schicht-theme', next); } catch (e) {}
+    updateThemeColor();
   });
 
   // ---------- Drucker-Select ----------
@@ -277,6 +284,8 @@
     $('out-margin-after').textContent = r.price > 0 ? `${fmtNum(r.marginAfter, 1)} %` : '—';
     $('out-markup').textContent = r.totalCosts > 0 ? `${fmtNum(r.markup, 1)} %` : '—';
 
+    saveState();
+
     // Kostenaufteilung — Strom und Verschleiß zusammen
     const grouped = { ...r.costs, energyCost: r.costs.energyCost + r.costs.wearCost };
     const bar = $('split-bar');
@@ -297,6 +306,95 @@
       row.innerHTML = `<span><i class="dot" style="background:${color}"></i>${label}</span><b>${val > 0 ? fmtEur(val) : '0,00 €'}</b>`;
       rowsEl.appendChild(row);
     });
+  }
+
+  // ---------- Persistenz: alle Eingaben lokal wiederherstellen ----------
+  const STATE_KEY = 'schicht-state';
+
+  function saveState() {
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify({
+        part: inputs.part.value,
+        customer: inputs.customer.value,
+        count: inputs.count.value,
+        discount: inputs.discount.value,
+        discountTouched,
+        filPrice: inputs.filPrice.value,
+        priceTouched,
+        weight: inputs.weight.value,
+        hours: inputs.hours.value,
+        minutes: inputs.minutes.value,
+        wear: inputs.wear.value,
+        wearTouched,
+        watts: inputs.watts.value,
+        powerTouched,
+        designMin: inputs.designMin.value,
+        sliceMin: inputs.sliceMin.value,
+        postMin: inputs.postMin.value,
+        packMin: inputs.packMin.value,
+        wage: inputs.wage.value,
+        kwhPrice: inputs.kwhPrice.value,
+        packCost: inputs.packCost.value,
+        margin: inputs.margin.value,
+        marginSlider: inputs.marginSlider.value,
+        fixedPrice: inputs.fixedPrice.value,
+        toggles: {
+          material: toggles.material.checked,
+          labor: toggles.labor.checked,
+          energy: toggles.energy.checked,
+          packaging: toggles.packaging.checked
+        },
+        printer: currentPrinter.id,
+        filament: currentFilament.id,
+        mode: state.mode
+      }));
+    } catch (e) {}
+  }
+
+  function loadState() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
+      if (!d || typeof d !== 'object') return;
+      if (d.part != null) inputs.part.value = d.part;
+      if (d.customer != null) inputs.customer.value = d.customer;
+      if (d.printer) {
+        const p = PRINTERS.find((x) => x.id === d.printer);
+        if (p) { currentPrinter = p; printerSel.value = p.id; }
+      }
+      if (d.filament) {
+        const f = FILAMENTS.find((x) => x.id === d.filament);
+        if (f) currentFilament = f;
+      }
+      if (d.mode === 'fixed' || d.mode === 'margin') state.mode = d.mode;
+      const opt = (el, v, dg) => { if (v != null && v !== '') setInput(el, v, dg); };
+      opt(inputs.count, d.count, 0);
+      opt(inputs.discount, d.discount, 0);
+      opt(inputs.filPrice, d.filPrice);
+      opt(inputs.weight, d.weight, 0);
+      opt(inputs.hours, d.hours, 1);
+      opt(inputs.minutes, d.minutes, 0);
+      opt(inputs.wear, d.wear);
+      opt(inputs.watts, d.watts, 0);
+      opt(inputs.designMin, d.designMin, 0);
+      opt(inputs.sliceMin, d.sliceMin, 0);
+      opt(inputs.postMin, d.postMin, 0);
+      opt(inputs.packMin, d.packMin, 0);
+      opt(inputs.wage, d.wage, 0);
+      opt(inputs.kwhPrice, d.kwhPrice);
+      opt(inputs.packCost, d.packCost);
+      opt(inputs.margin, d.margin, 0);
+      if (d.marginSlider != null) inputs.marginSlider.value = d.marginSlider;
+      opt(inputs.fixedPrice, d.fixedPrice);
+      discountTouched = !!d.discountTouched;
+      priceTouched = !!d.priceTouched;
+      wearTouched = !!d.wearTouched;
+      powerTouched = !!d.powerTouched;
+      if (d.toggles) {
+        Object.entries(toggles).forEach(([k, el]) => {
+          if (typeof d.toggles[k] === 'boolean') el.checked = d.toggles[k];
+        });
+      }
+    } catch (e) {}
   }
 
   // ---------- Marge / Festpreis: animierter Zieh-Schieber ----------
@@ -598,6 +696,12 @@
   setInput(inputs.discount, DEFAULTS.discountPercent, 0);
 
   filSearch.value = currentFilament.name;
+  loadState();
   applyFilamentPreset();
-  setMode('margin', false);
+  setMode(state.mode, false);
+
+  // ---------- PWA: Service Worker ----------
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+  }
 })();
