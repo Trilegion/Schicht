@@ -191,6 +191,7 @@
 
   function applyFilamentPreset() {
     if (!priceTouched) setInput(inputs.filPrice, currentFilament.msrp);
+    wearTouched = false;
     applyPrinterPreset();
   }
 
@@ -301,15 +302,20 @@
   // ---------- Marge / Festpreis: animierter Zieh-Schieber ----------
   const modeSwitch = $('mode-switch');
   const modeKnob = $('mode-knob');
-  let dragMode = null;
-  let dragStartX = 0;
-  let dragOffset = 0;
+  let dragStartX = null;
+  let dragBase = 0;
+
+  function knobTravel() {
+    const kw = modeKnob.offsetWidth;
+    if (!kw) return modeSwitch.clientWidth / 2;
+    return Math.max(0, modeSwitch.clientWidth - 6 - kw);
+  }
 
   function setMode(mode, animate = true) {
     state.mode = mode;
+    modeSwitch.dataset.mode = mode;
     modeSwitch.classList.toggle('right', mode === 'fixed');
     modeSwitch.classList.toggle('dragging', !animate);
-    modeSwitch.dataset.mode = mode;
     $('margin-block').classList.toggle('hidden', mode !== 'margin');
     $('fixed-block').classList.toggle('hidden', mode !== 'fixed');
     recalc();
@@ -321,41 +327,32 @@
   }
 
   modeSwitch.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.mode-opt') && e.type === 'pointerdown' && !modeSwitch.classList.contains('dragging')) {
-      // Klick auf Label: sofort umschalten, Drag trotzdem vorbereiten
-    }
-    dragMode = state.mode;
+    const travel = knobTravel();
+    dragBase = state.mode === 'fixed' ? travel : 0;
     dragStartX = e.clientX;
-    dragOffset = 0;
     modeSwitch.classList.add('dragging');
     try { modeSwitch.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
   });
 
   modeSwitch.addEventListener('pointermove', (e) => {
-    if (dragMode === null) return;
-    dragOffset = e.clientX - dragStartX;
-    const rect = modeSwitch.getBoundingClientRect();
-    const half = rect.width / 2;
-    const base = state.mode === 'fixed' ? -half : 0;
-    const clamped = Math.max(-half, Math.min(half, base + dragOffset));
-    modeKnob.style.transform = `translateX(${clamped}px)`;
-    modeSwitch.classList.toggle('right', clamped > half / 2);
+    if (dragStartX === null) return;
+    const t = Math.max(0, Math.min(knobTravel(), dragBase + (e.clientX - dragStartX)));
+    modeKnob.style.transform = `translateX(${t}px)`;
   });
 
   function endDrag(e) {
-    if (dragMode === null) return;
-    const moved = Math.abs(e.clientX - dragStartX) > 6;
-    const next = moved ? modeFromPointer(e.clientX) : modeFromPointer(e.clientX);
+    if (dragStartX === null) return;
+    dragStartX = null;
     modeKnob.style.transform = '';
     modeSwitch.classList.remove('dragging');
-    dragMode = null;
-    setMode(next);
+    setMode(modeFromPointer(e.clientX));
   }
   modeSwitch.addEventListener('pointerup', endDrag);
   modeSwitch.addEventListener('pointercancel', () => {
+    dragStartX = null;
     modeKnob.style.transform = '';
     modeSwitch.classList.remove('dragging');
-    dragMode = null;
     setMode(state.mode);
   });
 
