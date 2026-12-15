@@ -6,6 +6,23 @@
 
   const state = { ...DEFAULTS };
 
+  // ---------- Formatierung ----------
+  function fmtEur(v) {
+    return v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+  }
+  function fmtNum(v, digits = 2) {
+    return v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
+
+  // ---------- Theme ----------
+  const themeToggle = $('theme-toggle');
+  themeToggle.addEventListener('click', () => {
+    const root = document.documentElement;
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('schicht-theme', next); } catch (e) {}
+  });
+
   // ---------- Presets befüllen ----------
   function fillSelect(sel, items, valueFn, labelFn) {
     sel.innerHTML = '';
@@ -18,45 +35,18 @@
   }
 
   const printerSel = $('printer-select');
-  fillSelect(
-    printerSel,
-    PRINTERS,
-    (p) => p.id,
-    (p) => `${p.name} — ${fmtEur(p.price)}${p.powerEst ? ' (W geschätzt)' : ''}`
-  );
+  fillSelect(printerSel, PRINTERS, (p) => p.id, (p) => p.name);
 
-  const classes = Object.entries(MATERIAL_CLASSES);
   const classSel = $('material-class-select');
-  fillSelect(classSel, classes, ([k]) => k, ([k, v]) => v.label);
+  fillSelect(classSel, Object.entries(MATERIAL_CLASSES), ([k]) => k, ([k, v]) => v.label);
 
   const filSel = $('filament-select');
-  fillSelect(
-    filSel,
-    FILAMENTS,
-    (f) => f.id,
-    (f) => {
-      let label = `${f.name} — ${fmtEur(f.msrp)}/kg`;
-      if (f.spoolWeightKg && f.spoolPrice != null) {
-        label += ` (${String(f.spoolWeightKg).replace('.', ',')} kg Spule: ${fmtEur(f.spoolPrice)})`;
-      } else if (f.refill != null) {
-        label += ` (Refill ${fmtEur(f.refill)}/kg)`;
-      }
-      return label;
-    }
-  );
-
-  // ---------- Formatierung ----------
-  function fmtEur(v) {
-    return v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
-  }
-  function fmtNum(v, digits = 2) {
-    return v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  }
+  fillSelect(filSel, FILAMENTS, (f) => f.id, (f) => `${f.name} — ${fmtEur(f.msrp)}/kg`);
 
   // ---------- Input-Binding ----------
   const inputs = {
     watts: $('watts'),
-    printerPrice: $('printer-price'),
+    wear: $('wear'),
     filPrice: $('fil-price'),
     weight: $('weight'),
     scrap: $('scrap'),
@@ -69,20 +59,27 @@
     wage: $('wage'),
     packFixed: $('pack-fixed'),
     packUnit: $('pack-unit'),
-    wear: $('wear'),
-    margin: $('margin'),
-    vat: $('vat')
+    margin: $('margin')
+  };
+
+  const toggles = {
+    energy: $('tg-energy'),
+    material: $('tg-material'),
+    labor: $('tg-labor'),
+    packaging: $('tg-packaging'),
+    wear: $('tg-wear')
   };
 
   function setInput(el, value, digits = 2) {
     el.value = Number(value.toFixed(digits)).toLocaleString('de-DE', { maximumFractionDigits: digits });
   }
 
+  function num(el, fallback) {
+    const v = parseFloat(String(el.value).replace(',', '.'));
+    return Number.isFinite(v) ? v : fallback;
+  }
+
   function readInputs() {
-    const num = (el, fallback) => {
-      const v = parseFloat(String(el.value).replace(',', '.'));
-      return Number.isFinite(v) ? v : fallback;
-    };
     state.weight = num(inputs.weight, state.weight);
     state.hours = num(inputs.hours, state.hours);
     state.minutes = num(inputs.minutes, state.minutes);
@@ -95,7 +92,6 @@
     state.packagingFixed = num(inputs.packFixed, state.packagingFixed);
     state.packagingPerUnit = num(inputs.packUnit, state.packagingPerUnit);
     state.marginPercent = num(inputs.margin, state.marginPercent);
-    state.vatPercent = num(inputs.vat, state.vatPercent);
   }
 
   // ---------- Preset-Anwendung ----------
@@ -107,121 +103,92 @@
   function applyPrinterPreset() {
     const p = currentPrinter;
     if (!powerTouched) {
-      const cls = classSel.value;
-      const perMaterial = p.power[cls];
-      const watts = perMaterial || Math.round(p.powerPla * (POWER_FALLBACK_FACTOR[cls] || 1));
-      setInput(inputs.watts, watts, 0);
-      $('power-est-tag').classList.toggle('hidden', !perMaterial && !p.powerEst);
+      const perMaterial = p.power[classSel.value];
+      setInput(inputs.watts, perMaterial || Math.round(p.powerPla * (POWER_FALLBACK_FACTOR[classSel.value] || 1)), 0);
     }
-    setInput(inputs.printerPrice, p.price, 0);
-    $('power-max').textContent = `${p.powerMax} W${p.powerMaxEst ? ' (geschätzt)' : ''}`;
-    $('printer-note').textContent = p.note || '';
+    if (!wearTouched) {
+      setInput(inputs.wear, getWearPerHour(p, currentFilament).total, 3);
+    }
     recalc();
   }
 
   function applyFilamentPreset() {
-    const f = currentFilament;
-    setInput(inputs.filPrice, f.msrp);
-    $('fil-est-tag').classList.toggle('hidden', !f.msrpEst);
-    classSel.value = f.cls;
+    setInput(inputs.filPrice, currentFilament.msrp);
+    classSel.value = currentFilament.cls;
     applyPrinterPreset();
-  }
-
-  function autoWear() {
-    const w = getWearPerHour(currentPrinter, currentFilament);
-    if (!wearTouched) setInput(inputs.wear, w.total, 3);
-    $('wear-detail').textContent =
-      `Abschreibung: ${fmtEur(currentPrinter.price)} ÷ ${currentPrinter.lifetimeHours} h` +
-      `${currentPrinter.lifetimeEst ? ' (geschätzt)' : ''} + Hotend ${fmtEur(currentPrinter.hotendPrice)} ÷ ${w.nozzleLifeHours} h` +
-      ` (${currentPrinter.nozzleType === 'hardened' ? 'gehärtete' : 'Edelstahl'}düse, ` +
-      `${MATERIAL_CLASSES[currentFilament.cls].abrasive ? 'abrasiv' : 'nicht abrasiv'})`;
   }
 
   // ---------- Kalkulation & Anzeige ----------
   const BREAKDOWN = [
-    { key: 'energyCost',    label: 'Strom',              color: '#00c853' },
-    { key: 'materialCost',  label: 'Material',           color: '#3b82f6' },
-    { key: 'laborCost',     label: 'Arbeitszeit',        color: '#a855f7' },
-    { key: 'packagingCost', label: 'Verpackung',         color: '#f59e0b' },
-    { key: 'wearCost',      label: 'Verschleiß',         color: '#ef4444' }
+    { key: 'energyCost',    label: 'Strom',      color: '#4a9d6e' },
+    { key: 'materialCost',  label: 'Material',   color: '#4a7fc9' },
+    { key: 'laborCost',     label: 'Arbeitszeit', color: '#9a6fd0' },
+    { key: 'packagingCost', label: 'Verpackung', color: '#d0a03f' },
+    { key: 'wearCost',      label: 'Verschleiß', color: '#c96442' }
   ];
 
   function recalc() {
     readInputs();
-    autoWear();
 
-    const input = {
+    const r = calculate({
       printer: currentPrinter,
-      filament: { ...currentFilament, pricePerKg: parseFloat(String(inputs.filPrice.value).replace(',', '.')) || currentFilament.msrp },
-      power: {
-        pricePerKwh: state.powerPricePerKwh,
-        wagePerHour: state.wagePerHour
+      filament: { ...currentFilament, pricePerKg: num(inputs.filPrice, currentFilament.msrp) },
+      power: { pricePerKwh: state.powerPricePerKwh, wagePerHour: state.wagePerHour },
+      enabled: {
+        energy: toggles.energy.checked,
+        material: toggles.material.checked,
+        labor: toggles.labor.checked,
+        packaging: toggles.packaging.checked,
+        wear: toggles.wear.checked
       },
       weight: state.weight,
       hours: state.hours,
       minutes: state.minutes,
       count: state.count,
       scrapPercent: state.scrapPercent,
-      powerOverride: parseFloat(String(inputs.watts.value).replace(',', '.')),
+      powerOverride: num(inputs.watts, 0),
+      wearOverride: num(inputs.wear, 0),
       setupMinutes: state.setupMinutes,
       postMinutes: state.postMinutes,
       packagingFixed: state.packagingFixed,
       packagingPerUnit: state.packagingPerUnit,
-      wearOverride: parseFloat(String(inputs.wear.value).replace(',', '.')),
-      marginPercent: state.marginPercent,
-      vatPercent: state.vatPercent
-    };
+      marginPercent: state.marginPercent
+    });
 
-    const r = calculate(input);
-
-    $('out-total').textContent = fmtEur(r.total);
-    $('out-per-unit').textContent = state.count > 1
-      ? `${fmtEur(r.perUnit)} pro Stück · ${state.count} Stück`
-      : `${fmtNum(r.hoursPerUnit)} h Druckzeit`;
-    $('out-hours').textContent = `${fmtNum(r.totalHours)} h Druck`;
+    $('out-hours').textContent = r.totalHours > 0 ? `${fmtNum(r.totalHours)} h Druck` : '';
 
     const rows = $('breakdown-rows');
     rows.innerHTML = '';
     BREAKDOWN.forEach(({ key, label, color }) => {
+      if (r.costsDisabled[key]) return;
       const val = r[key];
       const pct = r.directCost > 0 ? (val / r.directCost) * 100 : 0;
-      const div = document.createElement('div');
-      div.className = 'row';
       const detail = {
-        energyCost: `${fmtNum(r.kwh)} kWh · ${input.watts} W`,
-        materialCost: `${fmtNum(state.weight * state.count)} g${state.scrapPercent > 0 ? ` + ${state.scrapPercent} % Verschnitt` : ''}`,
+        energyCost: `${fmtNum(r.kwh)} kWh · ${r.watts} W`,
+        materialCost: `${fmtNum(state.weight * state.count)} g${state.scrapPercent > 0 ? ` + ${state.scrapPercent} % Fehldruck` : ''}`,
         laborCost: `${fmtNum(r.laborHours, 1)} h · ${fmtEur(state.wagePerHour)}/h`,
-        packagingCost: state.packagingPerUnit > 0 ? `${fmtEur(state.packagingFixed)} + ${fmtEur(state.packagingPerUnit)}/Stück` : 'fix',
+        packagingCost: `${state.count} ×`,
         wearCost: `${fmtNum(r.wearPerHour, 3)} €/h`
       }[key] || '';
+      const div = document.createElement('div');
+      div.className = 'row';
       div.innerHTML = `<span><i class="dot" style="background:${color}"></i>${label} <small>${detail}</small></span><b>${fmtEur(val)} <small>${fmtNum(pct, 0)} %</small></b>`;
       rows.appendChild(div);
     });
 
-    $('out-direct').textContent = fmtEur(r.directCost);
-    $('out-margin-label').textContent = state.marginPercent >= 0 ? 'Aufschlag' : 'Rabatt';
-    $('out-margin').textContent = fmtEur(r.marginAmount);
-    $('out-vat-label').textContent = `MwSt (${fmtNum(state.vatPercent, 0)} %)`;
-    $('out-vat').textContent = fmtEur(r.vatAmount);
-    $('out-gross').textContent = fmtEur(r.gross);
-
-    const detail = $('detail-rows');
-    detail.innerHTML = '';
-    [
-      ['Leistungsaufnahme', `${input.watts} W (Max ${currentPrinter.powerMax} W)`],
-      ['Energieverbrauch', `${fmtNum(r.kwh)} kWh`],
-      ['Materialkosten Basis', fmtEur(r.materialBase * state.count)],
-      ['Verschnittkosten', fmtEur(r.scrapCost)],
-      ['Düsen-Nominalleben', `${r.wearAuto.nozzleLifeHours} h`],
-      ['Abschreibung', `${fmtNum(r.wearAuto.amortization, 3)} €/h`],
-      ['Hotend-Verschleiß', `${fmtNum(r.wearAuto.hotend, 3)} €/h`],
-      ['Kosten pro Druckstunde', `${fmtEur(r.directCost / Math.max(r.totalHours, 0.001))}/h`]
-    ].forEach(([label, value]) => {
+    if (!rows.children.length) {
       const div = document.createElement('div');
       div.className = 'row';
-      div.innerHTML = `<span>${label}</span><b>${value}</b>`;
-      detail.appendChild(div);
-    });
+      div.innerHTML = '<span><small>Alle Kostenblöcke sind ausgeschaltet</small></span>';
+      rows.appendChild(div);
+    }
+
+    $('out-direct').textContent = fmtEur(r.directCost);
+    $('out-margin').textContent = fmtEur(r.marginAmount);
+    $('out-total').textContent = fmtEur(r.total);
+    $('out-per-unit').textContent = state.count > 1
+      ? `${fmtEur(r.perUnit)} pro Stück · ${state.count} Stück`
+      : (r.totalHours > 0 ? `${fmtEur(r.total / Math.max(r.totalHours, 0.001))} pro Druckstunde` : '');
   }
 
   // ---------- Events ----------
@@ -245,6 +212,7 @@
   Object.values(inputs).forEach((el) => {
     if (el !== inputs.watts && el !== inputs.wear) el.addEventListener('input', recalc);
   });
+  Object.values(toggles).forEach((el) => el.addEventListener('change', recalc));
 
   // ---------- Init ----------
   setInput(inputs.weight, DEFAULTS.weight, 0);
@@ -259,6 +227,5 @@
   setInput(inputs.packFixed, DEFAULTS.packagingFixed);
   setInput(inputs.packUnit, DEFAULTS.packagingPerUnit);
   setInput(inputs.margin, DEFAULTS.marginPercent, 0);
-  setInput(inputs.vat, DEFAULTS.vatPercent, 0);
   applyFilamentPreset();
 })();

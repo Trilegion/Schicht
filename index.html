@@ -3,32 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>3D-Druck Kostenrechner — Bambu Lab Presets</title>
+  <title>Schicht — 3D-Druck Kostenrechner</title>
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖨️</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◈</text></svg>">
+  <script>
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem('schicht-theme'); } catch (e) {}
+      var theme = stored || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
 </head>
 <body>
-  <div class="bg-grid" aria-hidden="true"></div>
-
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <span class="brand-mark">◈</span>
-        <div>
-          <div class="brand-name">3D-Druck Kostenrechner</div>
-          <div class="brand-sub">Bambu Lab Presets · Stand Dez 2026</div>
-        </div>
+        <span class="brand-name">Schicht</span>
       </div>
-      <div class="topbar-badge">v0.1</div>
+      <button class="theme-toggle" id="theme-toggle" aria-label="Design wechseln">
+        <span class="theme-icon-sun">☀</span>
+        <span class="theme-icon-moon">☾</span>
+      </button>
     </div>
   </header>
 
   <main class="layout">
     <section class="col col-inputs">
+
       <div class="card">
         <div class="card-head">
           <h2>Drucker</h2>
-          <span class="pill">Leistung aus Bambu Wiki</span>
+          <label class="switch" title="Verschleiß einbeziehen">
+            <input type="checkbox" id="tg-wear" checked>
+            <span class="track"></span>
+          </label>
         </div>
         <div class="grid-2">
           <label class="field">
@@ -36,39 +46,37 @@
             <select id="printer-select"></select>
           </label>
           <label class="field">
-            <span>Material (für Leistung &amp; Düse)</span>
+            <span>Material</span>
             <select id="material-class-select"></select>
           </label>
         </div>
-        <div class="grid-3">
+        <div class="grid-2">
           <label class="field">
-            <span>Leistungsaufnahme <em id="power-est-tag" class="est-tag hidden">geschätzt</em></span>
+            <span>Leistungsaufnahme</span>
             <div class="input-unit"><input type="number" id="watts" min="1" step="1"><b>W</b></div>
           </label>
           <label class="field">
-            <span>Max. Power</span>
-            <div class="readonly-box" id="power-max">—</div>
-          </label>
-          <label class="field">
-            <span>Anschaffung (UVP)</span>
-            <div class="input-unit"><input type="number" id="printer-price" min="0" step="1"><b>€</b></div>
+            <span>Verschleiß</span>
+            <div class="input-unit"><input type="number" id="wear" min="0" step="0.01"><b>€/h</b></div>
           </label>
         </div>
-        <p class="hint" id="printer-note"></p>
       </div>
 
       <div class="card">
         <div class="card-head">
           <h2>Filament</h2>
-          <span class="pill">UVP · EU-Store</span>
+          <label class="switch" title="Material einbeziehen">
+            <input type="checkbox" id="tg-material" checked>
+            <span class="track"></span>
+          </label>
         </div>
         <label class="field">
-          <span>Presets</span>
+          <span>Preset</span>
           <select id="filament-select"></select>
         </label>
         <div class="grid-3">
           <label class="field">
-            <span>Preis pro kg <em id="fil-est-tag" class="est-tag hidden">geschätzt</em></span>
+            <span>Preis pro kg</span>
             <div class="input-unit"><input type="number" id="fil-price" min="0" step="0.01"><b>€</b></div>
           </label>
           <label class="field">
@@ -76,14 +84,20 @@
             <div class="input-unit"><input type="number" id="weight" min="0" step="1"><b>g</b></div>
           </label>
           <label class="field">
-            <span>Verschnitt / Fehldruck</span>
+            <span>Fehldruck</span>
             <div class="input-unit"><input type="number" id="scrap" min="0" step="1"><b>%</b></div>
           </label>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>Druck</h2></div>
+        <div class="card-head">
+          <h2>Druck &amp; Strom</h2>
+          <label class="switch" title="Strom einbeziehen">
+            <input type="checkbox" id="tg-energy" checked>
+            <span class="track"></span>
+          </label>
+        </div>
         <div class="grid-3">
           <label class="field">
             <span>Dauer</span>
@@ -94,82 +108,87 @@
             <div class="input-unit"><input type="number" id="minutes" min="0" max="59" step="1"><b>min</b></div>
           </label>
           <label class="field">
-            <span>Anzahl</span>
-            <div class="input-unit"><input type="number" id="count" min="1" step="1"><b>×</b></div>
-          </label>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2>Kostenfaktoren</h2></div>
-        <div class="grid-3">
-          <label class="field">
             <span>Strompreis</span>
             <div class="input-unit"><input type="number" id="kwh-price" min="0" step="0.01"><b>€/kWh</b></div>
           </label>
-          <label class="field">
-            <span>Arbeitszeit · Einrichtung</span>
-            <div class="input-unit"><input type="number" id="setup-min" min="0" step="1"><b>min</b></div>
-          </label>
-          <label class="field">
-            <span>Arbeitszeit · Nacharbeit/Stück</span>
-            <div class="input-unit"><input type="number" id="post-min" min="0" step="1"><b>min</b></div>
-          </label>
-          <label class="field">
-            <span>Stundensatz Arbeit</span>
-            <div class="input-unit"><input type="number" id="wage" min="0" step="0.5"><b>€/h</b></div>
-          </label>
-          <label class="field">
-            <span>Verpackung (fix)</span>
-            <div class="input-unit"><input type="number" id="pack-fixed" min="0" step="0.01"><b>€</b></div>
-          </label>
-          <label class="field">
-            <span>Verpackung (pro Stück)</span>
-            <div class="input-unit"><input type="number" id="pack-unit" min="0" step="0.01"><b>€</b></div>
-          </label>
         </div>
-        <div class="grid-2">
-          <label class="field">
-            <span>Verschleiß €/h <em class="est-tag">auto aus Drucker</em></span>
-            <div class="input-unit"><input type="number" id="wear" min="0" step="0.01"><b>€/h</b></div>
-          </label>
-          <label class="field">
-            <span>Aufschlag / Rabatt (negativ)</span>
-            <div class="input-unit"><input type="number" id="margin" step="1"><b>%</b></div>
-          </label>
-        </div>
-        <label class="field">
-          <span>MwSt (nur Anzeige)</span>
-          <div class="input-unit"><input type="number" id="vat" min="0" step="1"><b>%</b></div>
-        </label>
-        <p class="hint" id="wear-detail"></p>
-      </div>
-
-      <footer class="foot">
-        Quellen: Bambu Lab Wiki (Leistungswerte) · eu.store.bambulab.com (UVPs, Dez 2026).
-        Als „geschätzt“ markierte Werte sind Community-Richtwerte bzw. noch nicht vom Wiki bestätigt.
-      </footer>
-    </section>
-
-    <section class="col col-result">
-      <div class="result-hero">
-        <div class="result-label">Gesamtkosten</div>
-        <div class="result-value" id="out-total">0,00 €</div>
-        <div class="result-meta" id="out-per-unit"></div>
-      </div>
-
-      <div class="card breakdown">
-        <div class="card-head"><h2>Kostenaufstellung</h2><span class="pill" id="out-hours"></span></div>
-        <div class="rows" id="breakdown-rows"></div>
-        <div class="row row-total"><span>Zwischensumme</span><b id="out-direct">0,00 €</b></div>
-        <div class="row"><span id="out-margin-label">Aufschlag</span><b id="out-margin">0,00 €</b></div>
-        <div class="row"><span id="out-vat-label">MwSt</span><b id="out-vat">0,00 €</b></div>
-        <div class="row row-total"><span>Brutto</span><b id="out-gross">0,00 €</b></div>
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>Detailwerte</h2></div>
-        <div class="rows rows-dim" id="detail-rows"></div>
+        <div class="card-head">
+          <h2>Arbeitszeit</h2>
+          <label class="switch" title="Arbeitszeit einbeziehen">
+            <input type="checkbox" id="tg-labor" checked>
+            <span class="track"></span>
+          </label>
+        </div>
+        <div class="grid-3">
+          <label class="field">
+            <span>Vorarbeit</span>
+            <div class="input-unit"><input type="number" id="setup-min" min="0" step="1"><b>min</b></div>
+          </label>
+          <label class="field">
+            <span>Nacharbeit / Stück</span>
+            <div class="input-unit"><input type="number" id="post-min" min="0" step="1"><b>min</b></div>
+          </label>
+          <label class="field">
+            <span>Stundensatz</span>
+            <div class="input-unit"><input type="number" id="wage" min="0" step="0.5"><b>€/h</b></div>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Verpackung</h2>
+          <label class="switch" title="Verpackung einbeziehen">
+            <input type="checkbox" id="tg-packaging" checked>
+            <span class="track"></span>
+          </label>
+        </div>
+        <div class="grid-3">
+          <label class="field">
+            <span>Anzahl</span>
+            <div class="input-unit"><input type="number" id="count" min="1" step="1"><b>×</b></div>
+          </label>
+          <label class="field">
+            <span>Fixkosten</span>
+            <div class="input-unit"><input type="number" id="pack-fixed" min="0" step="0.01"><b>€</b></div>
+          </label>
+          <label class="field">
+            <span>Pro Stück</span>
+            <div class="input-unit"><input type="number" id="pack-unit" min="0" step="0.01"><b>€</b></div>
+          </label>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="col col-result">
+      <div class="card summary">
+        <div class="card-head">
+          <h2>Kostenaufstellung</h2>
+          <span class="pill" id="out-hours"></span>
+        </div>
+
+        <div class="rows" id="breakdown-rows"></div>
+
+        <div class="row row-sub">
+          <span>Zwischensumme</span><b id="out-direct">0,00 €</b>
+        </div>
+        <div class="row row-margin">
+          <span>Marge</span>
+          <span class="margin-edit">
+            <input type="number" id="margin" step="1"><b>%</b>
+            <b class="margin-amount" id="out-margin">0,00 €</b>
+          </span>
+        </div>
+
+        <div class="total-block">
+          <div class="total-label">Gesamtkosten</div>
+          <div class="total-value" id="out-total">0,00 €</div>
+          <div class="total-meta" id="out-per-unit"></div>
+        </div>
       </div>
     </section>
   </main>
