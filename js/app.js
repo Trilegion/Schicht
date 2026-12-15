@@ -431,7 +431,6 @@
 
   $('export-btn').addEventListener('click', openModal);
   $('export-close').addEventListener('click', closeModal);
-  $('export-cancel').addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
   Object.values(expInputs).forEach((el) => el.addEventListener('input', renderExpCard));

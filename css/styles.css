@@ -100,7 +100,7 @@ body {
   height: 30px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: var(--bg-inset, rgba(128, 128, 128, 0.14));
+  background: rgba(128, 128, 128, 0.16);
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
@@ -130,8 +130,8 @@ body {
 .theme-icon-sun { left: 7px; }
 .theme-icon-moon { right: 7px; }
 [data-theme="light"] .theme-icon-sun { color: #fff; }
-[data-theme="light"] .theme-icon-moon { color: var(--text-faint); opacity: 0.7; }
-[data-theme="dark"] .theme-icon-sun { color: var(--text-faint); opacity: 0.7; }
+[data-theme="light"] .theme-icon-moon { color: #4b4a46; opacity: 0.9; }
+[data-theme="dark"] .theme-icon-sun { color: rgba(255, 255, 255, 0.75); }
 [data-theme="dark"] .theme-icon-moon { color: #fff; }
 
 /* ---------- Layout ---------- */
@@ -514,10 +514,16 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 .modal-close svg { width: 14px; height: 14px; }
 .modal-grid {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 24px;
+  align-items: start;
 }
-@media (max-width: 720px) { .modal-grid { grid-template-columns: 1fr; } }
+.modal-form { min-width: 0; display: flex; flex-direction: column; }
+.modal-preview-wrap { min-width: 0; }
+@media (max-width: 760px) {
+  .modal-grid { grid-template-columns: 1fr; }
+  .modal-preview-wrap { order: -1; }
+}
 .modal-preview-label {
   display: block;
   font-size: 11px;
@@ -592,9 +598,11 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 .modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
   margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
 }
+.modal-actions .btn-primary { width: auto; margin-top: 0; padding: 11px 24px; }
 body.modal-open { overflow: hidden; }
 
 .offer-label {
@@ -757,6 +765,7 @@ input[type="range"]::-moz-range-thumb {
   gap: 8px;
 }
 .btn-primary:hover { background: #2859c2; }
+.btn-primary .ic { width: 15px; height: 15px; flex: none; }
 .btn-primary .dl { font-size: 13px; }
 .offer-note {
   text-align: center;
