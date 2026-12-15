@@ -260,14 +260,11 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
+      <p class="hint">Datum und Menge kommen automatisch: Datum ist der aktuelle Tag, Menge wie im Auftrag.</p>
       <div class="modal-grid">
         <div class="modal-form">
-          <label class="field"><span>Teil</span><input type="text" class="text-input" id="exp-part" placeholder="z. B. Getriebehäuse"></label>
-          <label class="field"><span>Kunde <em class="opt">optional</em></span><input type="text" class="text-input" id="exp-customer" placeholder="Name oder Firma"></label>
-          <div class="grid-2">
-            <label class="field"><span>Datum</span><input type="date" class="text-input" id="exp-date"></label>
-            <label class="field"><span>Menge</span><div class="input-unit"><input type="number" id="exp-count" min="1" step="1"><b>Stk.</b></div></label>
-          </div>
+          <label class="field"><span>Teil <em class="opt">max. 40 Zeichen</em></span><input type="text" class="text-input" id="exp-part" maxlength="40" placeholder="z. B. Getriebehäuse"></label>
+          <label class="field"><span>Kunde <em class="opt">optional · max. 30</em></span><input type="text" class="text-input" id="exp-customer" maxlength="30" placeholder="Name oder Firma"></label>
           <label class="exp-toggle">
             <input type="checkbox" id="exp-split" checked>
             <span class="track"></span>

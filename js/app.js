@@ -367,30 +367,26 @@
 
   // ---------- Export-Modal: Angebot als Bild ----------
   const modal = $('export-modal');
+  const expLimits = { part: 40, customer: 30 };
   const expInputs = {
     part: $('exp-part'),
     customer: $('exp-customer'),
-    date: $('exp-date'),
-    count: $('exp-count'),
     split: $('exp-split')
   };
 
   function exportData() {
     readInputs();
     return {
-      part: expInputs.part.value.trim() || inputs.part.value.trim() || '3D-Druck Teil',
-      customer: expInputs.customer.value.trim() || inputs.customer.value.trim(),
-      date: expInputs.date.value
-        ? new Date(expInputs.date.value + 'T00:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
-        : new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
-      quantity: Math.max(1, Math.round(num(expInputs.count, state.quantity))),
+      part: ((expInputs.part.value.trim() || inputs.part.value.trim() || '3D-Druck Teil')).slice(0, expLimits.part),
+      customer: expInputs.customer.value.trim().slice(0, expLimits.customer),
+      date: new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+      quantity: state.quantity,
       showSplit: expInputs.split.checked,
       rows: [...document.querySelectorAll('#split-rows .split-row')].map((row) => ({
         label: row.querySelector('span').textContent.trim(),
         value: row.querySelector('b').textContent
       })),
-      total: $('out-total').textContent,
-      perUnit: fmtEur($('out-total').textContent === '' ? 0 : parseEur($('out-total').textContent) / Math.max(1, Math.round(num(expInputs.count, state.quantity))))
+      total: $('out-total').textContent
     };
   }
 
@@ -402,10 +398,10 @@
   function renderExpCard() {
     const d = exportData();
     const card = $('exp-card');
-    const meta = [d.customer, d.date].filter(Boolean).join(' · ');
+    const meta = [d.customer, d.date, `${d.quantity} ${d.quantity === 1 ? 'Stück' : 'Stücke'}`].filter(Boolean).join(' · ');
     card.innerHTML = `
       <div class="exp-part">${escapeHtml(d.part)}</div>
-      ${meta ? `<div class="exp-meta">${escapeHtml(meta)} · ${d.quantity} ${d.quantity === 1 ? 'Stück' : 'Stücke'}</div>` : `<div class="exp-meta">${d.date} · ${d.quantity} ${d.quantity === 1 ? 'Stück' : 'Stücke'}</div>`}
+      <div class="exp-meta">${escapeHtml(meta)}</div>
       ${d.showSplit ? `
         <div class="exp-rows">
           ${d.rows.map((row) => `<div class="exp-row"><span>${escapeHtml(row.label)}</span><b>${escapeHtml(row.value)}</b></div>`).join('')}
@@ -413,6 +409,7 @@
       <div class="exp-total-label">Gesamtpreis</div>
       <div class="exp-total">${d.total}</div>
       <div class="exp-unit">${fmtEur(parseEur(d.total) / d.quantity)} / Stück</div>
+      <svg class="exp-logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 30 9.5 16 17 2 9.5Z" fill="#3d7bfd"/><path d="M5 13.2 16 19l11-5.8 3 1.55L16 22 2 14.75Z" fill="#3d7bfd" opacity=".62"/><path d="M5 19.2 16 25l11-5.8 3 1.55L16 28 2 20.75Z" fill="#3d7bfd" opacity=".3"/></svg>
     `;
   }
 
@@ -421,10 +418,8 @@
   }
 
   function openModal() {
-    expInputs.part.value = inputs.part.value;
-    expInputs.customer.value = inputs.customer.value;
-    expInputs.date.value = new Date().toISOString().slice(0, 10);
-    expInputs.count.value = inputs.count.value;
+    expInputs.part.value = inputs.part.value.slice(0, expLimits.part);
+    expInputs.customer.value = inputs.customer.value.slice(0, expLimits.customer);
     renderExpCard();
     modal.hidden = false;
     document.body.classList.add('modal-open');
@@ -441,6 +436,37 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
   Object.values(expInputs).forEach((el) => el.addEventListener('input', renderExpCard));
   expInputs.split.addEventListener('change', renderExpCard);
+
+  function fitFont(ctx, text, weight, startPx, minPx, maxWidth) {
+    let size = startPx;
+    while (size > minPx) {
+      ctx.font = `${weight} ${size}px sans-serif`;
+      if (ctx.measureText(text).width <= maxWidth) break;
+      size -= 1;
+    }
+    ctx.font = `${weight} ${size}px sans-serif`;
+    return size;
+  }
+
+  function drawLogo(ctx, x, y, size) {
+    const g = ctx.createLinearGradient(x, y, x + size, y + size);
+    g.addColorStop(0, '#5b93ff');
+    g.addColorStop(1, '#2f6ae0');
+    const s = size / 32;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(16, 2); ctx.lineTo(30, 9.5); ctx.lineTo(16, 17); ctx.lineTo(2, 9.5); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.62;
+    ctx.beginPath();
+    ctx.moveTo(5, 13.2); ctx.lineTo(16, 19); ctx.lineTo(27, 13.2); ctx.lineTo(30, 14.75); ctx.lineTo(16, 22); ctx.lineTo(2, 14.75); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.3;
+    ctx.beginPath();
+    ctx.moveTo(5, 19.2); ctx.lineTo(16, 25); ctx.lineTo(27, 19.2); ctx.lineTo(30, 20.75); ctx.lineTo(16, 28); ctx.lineTo(2, 20.75); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
 
   function drawExportCanvas() {
     const d = exportData();
@@ -459,8 +485,8 @@
     ctx.fillRect(0, 0, W, H);
 
     let y = 72;
+    const partFont = fitFont(ctx, d.part, '700', 30, 20, W - pad * 2 - 48);
     ctx.fillStyle = '#1c1b19';
-    ctx.font = '700 30px sans-serif';
     ctx.fillText(d.part, pad, y);
 
     y += 28;
@@ -492,7 +518,8 @@
     ctx.fillStyle = '#7a766d';
     ctx.fillText('GESAMTPREIS', pad, y);
     y += 46;
-    ctx.font = '700 48px sans-serif';
+    const totalFont = fitFont(ctx, d.total, '700', 48, 34, W - pad * 2 - 48);
+    ctx.font = `700 ${totalFont}px sans-serif`;
     ctx.fillStyle = '#1c1b19';
     ctx.fillText(d.total, pad, y);
     y += 28;
@@ -503,6 +530,13 @@
     ctx.font = '12px sans-serif';
     ctx.fillStyle = '#9a968c';
     ctx.fillText('Schicht · Kalkulation für 3D-Druck', pad, H - 32);
+
+    ctx.font = '700 15px sans-serif';
+    ctx.fillStyle = '#1c1b19';
+    const wordmark = 'Schicht';
+    const wordW = ctx.measureText(wordmark).width;
+    drawLogo(ctx, W - pad - wordW - 40, H - 52, 30);
+    ctx.fillText(wordmark, W - pad - wordW, H - 32);
 
     return c;
   }

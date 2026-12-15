@@ -541,14 +541,29 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 
 /* Vorschaukarte (entspricht dem PNG) */
 .exp-card {
+  position: relative;
   background: #f3f0e9;
   color: #1c1b19;
   border-radius: 12px;
-  padding: 22px;
+  padding: 22px 22px 30px;
   font-size: 13px;
 }
-.exp-part { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
-.exp-meta { color: #7a766d; margin-top: 4px; font-size: 12px; }
+.exp-part {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.exp-meta {
+  color: #7a766d;
+  margin-top: 4px;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .exp-rows { margin-top: 16px; border-top: 1px solid rgba(28, 27, 25, 0.12); padding-top: 10px; }
 .exp-row {
   display: flex;
@@ -566,6 +581,13 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 }
 .exp-total { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; }
 .exp-unit { color: #7a766d; font-size: 12px; margin-top: 2px; }
+.exp-logo {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  width: 26px;
+  height: 26px;
+}
 
 .modal-actions {
   display: flex;
