@@ -276,6 +276,83 @@ select:focus {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* ---------- Filament-Combobox mit Suche ---------- */
+.combobox { position: relative; }
+.combobox input {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  padding: 9px 30px 9px 11px;
+  outline: 0;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.combobox input::placeholder { color: var(--text-faint); }
+.combobox input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.combobox-chevron {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--text-faint);
+  pointer-events: none;
+  transition: transform 0.2s ease;
+}
+.combobox.open .combobox-chevron { transform: translateY(-50%) rotate(180deg); }
+
+.combobox-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 264px;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  padding: 5px;
+  display: none;
+}
+.combobox-list.open { display: block; }
+
+.combobox-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+}
+.combobox-item b {
+  font-weight: 400;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.combobox-item:hover, .combobox-item.active { background: var(--bg-input); }
+.combobox-item.selected { color: var(--accent); font-weight: 500; }
+.combobox-item.selected b { color: var(--accent); opacity: 0.7; }
+
+.combobox-empty {
+  padding: 12px 10px;
+  font-size: 12.5px;
+  color: var(--text-faint);
+  text-align: center;
+}
+
 /* ---------- Zusammengefasste Aufstellung ---------- */
 .summary { padding: 24px; }
 

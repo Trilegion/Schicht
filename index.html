@@ -72,7 +72,11 @@
         </div>
         <label class="field">
           <span>Preset</span>
-          <select id="filament-select"></select>
+          <div class="combobox" id="fil-combobox">
+            <input type="text" id="filament-search" placeholder="Filament suchen…" autocomplete="off" spellcheck="false">
+            <span class="combobox-chevron">▾</span>
+            <div class="combobox-list" id="filament-list" role="listbox"></div>
+          </div>
         </label>
         <div class="grid-3">
           <label class="field">

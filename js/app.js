@@ -40,8 +40,87 @@
   const classSel = $('material-class-select');
   fillSelect(classSel, Object.entries(MATERIAL_CLASSES), ([k]) => k, ([k, v]) => v.label);
 
-  const filSel = $('filament-select');
-  fillSelect(filSel, FILAMENTS, (f) => f.id, (f) => `${f.name} — ${fmtEur(f.msrp)}/kg`);
+  // ---------- Filament-Combobox mit Suche ----------
+  const filBox = $('fil-combobox');
+  const filSearch = $('filament-search');
+  const filList = $('filament-list');
+  let filActiveIndex = -1;
+  let filFiltered = [];
+
+  function renderFilList() {
+    const query = filSearch.value.trim().toLowerCase();
+    filFiltered = FILAMENTS.filter((f) => !query || f.name.toLowerCase().includes(query));
+    filList.innerHTML = '';
+    filActiveIndex = -1;
+    if (!filFiltered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'combobox-empty';
+      empty.textContent = 'Kein Filament gefunden';
+      filList.appendChild(empty);
+      return;
+    }
+    filFiltered.forEach((f) => {
+      const item = document.createElement('div');
+      item.className = 'combobox-item';
+      item.setAttribute('role', 'option');
+      if (f.id === currentFilament.id) item.classList.add('selected');
+      item.innerHTML = `<span>${f.name}</span><b>${fmtEur(f.msrp)}/kg</b>`;
+      item.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        selectFilament(f);
+      });
+      filList.appendChild(item);
+    });
+  }
+
+  function openFilList() {
+    renderFilList();
+    filList.classList.add('open');
+    filBox.classList.add('open');
+  }
+
+  function closeFilList() {
+    filList.classList.remove('open');
+    filBox.classList.remove('open');
+  }
+
+  function selectFilament(f) {
+    currentFilament = f;
+    filSearch.value = f.name;
+    closeFilList();
+    applyFilamentPreset();
+  }
+
+  filSearch.addEventListener('focus', () => {
+    if (document.activeElement === filSearch && !filSearch.value) filSearch.select();
+    openFilList();
+  });
+  filSearch.addEventListener('input', openFilList);
+  filSearch.addEventListener('blur', () => setTimeout(closeFilList, 120));
+  filSearch.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!filList.classList.contains('open')) openFilList();
+      const items = [...filList.querySelectorAll('.combobox-item')];
+      if (!items.length) return;
+      filActiveIndex = e.key === 'ArrowDown'
+        ? Math.min(filActiveIndex + 1, items.length - 1)
+        : Math.max(filActiveIndex - 1, 0);
+      items.forEach((el, i) => el.classList.toggle('active', i === filActiveIndex));
+      items[filActiveIndex].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = filActiveIndex >= 0 ? filFiltered[filActiveIndex] : filFiltered[0];
+      if (target) selectFilament(target);
+    } else if (e.key === 'Escape') {
+      closeFilList();
+      filSearch.value = currentFilament.name;
+      filSearch.blur();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!filBox.contains(e.target)) closeFilList();
+  });
 
   // ---------- Input-Binding ----------
   const inputs = {
@@ -198,10 +277,6 @@
     wearTouched = false;
     applyPrinterPreset();
   });
-  filSel.addEventListener('change', () => {
-    currentFilament = FILAMENTS.find((f) => f.id === filSel.value) || FILAMENTS[0];
-    applyFilamentPreset();
-  });
   classSel.addEventListener('change', () => {
     powerTouched = false;
     wearTouched = false;
@@ -227,5 +302,6 @@
   setInput(inputs.packFixed, DEFAULTS.packagingFixed);
   setInput(inputs.packUnit, DEFAULTS.packagingPerUnit);
   setInput(inputs.margin, DEFAULTS.marginPercent, 0);
+  filSearch.value = currentFilament.name;
   applyFilamentPreset();
 })();
