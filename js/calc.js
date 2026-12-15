@@ -38,7 +38,7 @@ function calculate(input) {
 
   // Material
   const pricePerKg = filament.pricePerKg != null ? filament.pricePerKg : filament.msrp;
-  const materialCost = (input.weight / 1000) * pricePerKg * (1 + input.scrapPercent / 100) * quantity;
+  const materialCost = (input.weight / 1000) * pricePerKg * quantity;
 
   // Strom
   const watts = input.wattsOverride != null && input.wattsOverride > 0 ? input.wattsOverride : getPrinterPower(printer, filament);
@@ -107,7 +107,6 @@ const DEFAULTS = {
   weight: 0,
   hours: 0,
   minutes: 0,
-  scrapPercent: 0,
   pricePerKwh: 0.36,
   designMin: 0,
   sliceMin: 0,

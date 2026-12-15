@@ -27,7 +27,7 @@ const PRINTERS = [
     powerPla: 95,
     power: { PLA: 95, PETG: 95, ABS: 200, PC: 150 },
     powerMax: 1300,
-    lifetimeHours: 5000, lifetimeEst: true,
+    lifetimeHours: 4000, lifetimeEst: true,
     hotendPrice: 9.99,
     nozzleType: 'stainless',
     note: ''
@@ -40,7 +40,7 @@ const PRINTERS = [
     powerPla: 95,
     power: { PLA: 95, PETG: 95, ABS: null, PC: null },
     powerMax: 1000,
-    lifetimeHours: 5000, lifetimeEst: true,
+    lifetimeHours: 4000, lifetimeEst: true,
     hotendPrice: 9.99,
     nozzleType: 'stainless',
     note: 'Leistung PLA wie A1 geschätzt; Max. Power 1000 W laut Specs.'
@@ -53,7 +53,7 @@ const PRINTERS = [
     powerPla: 110,
     power: { PLA: 110, PETG: 110, ABS: 170, PC: 160 },
     powerMax: 1000,
-    lifetimeHours: 6000, lifetimeEst: true,
+    lifetimeHours: 5000, lifetimeEst: true,
     hotendPrice: 17.99,
     nozzleType: 'stainless',
     note: ''
@@ -66,7 +66,7 @@ const PRINTERS = [
     powerPla: 105,
     power: { PLA: 105, PETG: 105, ABS: 140, PC: 135 },
     powerMax: 1000,
-    lifetimeHours: 6000, lifetimeEst: true,
+    lifetimeHours: 5000, lifetimeEst: true,
     hotendPrice: 17.99,
     nozzleType: 'hardened',
     note: ''
@@ -79,7 +79,7 @@ const PRINTERS = [
     powerPla: 200,
     power: { PLA: 200, PETG: 200, ABS: null, PC: null },
     powerMax: 1200,
-    lifetimeHours: 6000, lifetimeEst: true,
+    lifetimeHours: 5000, lifetimeEst: true,
     hotendPrice: 17.99,
     nozzleType: 'hardened',
     note: 'Steady-State Power (PLA) laut Wiki.'
@@ -105,7 +105,7 @@ const PRINTERS = [
     powerPla: 185,
     power: { PLA: 185, PETG: 185, ABS: 260, PC: 230 },
     powerMax: 1500,
-    lifetimeHours: 8000, lifetimeEst: true,
+    lifetimeHours: 6000, lifetimeEst: true,
     hotendPrice: 34.99,
     nozzleType: 'hardened',
     note: ''
@@ -114,11 +114,11 @@ const PRINTERS = [
     id: 'x2d',
     name: 'X2D',
     series: 'X-Serie',
-    price: 649,
+    price: 789,
     powerPla: 250,
     power: { PLA: 250, PETG: 250, ABS: null, PC: 550 },
     powerMax: 1300,
-    lifetimeHours: 8000, lifetimeEst: true,
+    lifetimeHours: 6000, lifetimeEst: true,
     hotendPrice: 34.99,
     nozzleType: 'hardened',
     note: 'Steady-State Power (PLA) laut Wiki.'
@@ -131,7 +131,7 @@ const PRINTERS = [
     powerPla: 200,
     power: { PLA: 200, PETG: 180, ABS: null, PC: 330 },
     powerMax: 1800,
-    lifetimeHours: 8000, lifetimeEst: true,
+    lifetimeHours: 6000, lifetimeEst: true,
     hotendPrice: 44.99,
     nozzleType: 'hardened',
     note: ''
@@ -144,7 +144,7 @@ const PRINTERS = [
     powerPla: 197,
     power: { PLA: 197, PETG: 150, ABS: null, PC: 395 },
     powerMax: 2200,
-    lifetimeHours: 8000, lifetimeEst: true,
+    lifetimeHours: 6000, lifetimeEst: true,
     hotendPrice: 44.99,
     nozzleType: 'hardened',
     note: ''
@@ -157,7 +157,7 @@ const PRINTERS = [
     powerPla: 150,
     power: { PLA: 150, PETG: 150, ABS: null, PC: null },
     powerMax: 2200,
-    lifetimeHours: 8000, lifetimeEst: true,
+    lifetimeHours: 6000, lifetimeEst: true,
     hotendPrice: 44.99,
     nozzleType: 'hardened',
     note: 'Average Power 150 W laut offizieller Tech-Specs; UVP geschätzt.'
@@ -170,7 +170,7 @@ const PRINTERS = [
     powerPla: 200,
     power: { PLA: 200, PETG: 193, ABS: null, PC: 294 },
     powerMax: 1800,
-    lifetimeHours: 8000, lifetimeEst: true,
+    lifetimeHours: 6000, lifetimeEst: true,
     hotendPrice: 44.99,
     nozzleType: 'hardened',
     note: ''
@@ -183,7 +183,7 @@ const PRINTERS = [
     powerPla: 52,
     power: { PLA: 52, PETG: 52, ABS: null, PC: null },
     powerMax: 65,
-    lifetimeHours: 8000, lifetimeEst: true,
+    lifetimeHours: 6000, lifetimeEst: true,
     hotendPrice: 44.99,
     nozzleType: 'hardened',
     note: 'Steady-State 52 W / Max 65 W laut offiziellen Specs.'
@@ -196,7 +196,7 @@ const PRINTERS = [
     powerPla: 200, powerEst: true,
     power: { PLA: 200, PETG: 200, ABS: null, PC: null },
     powerMax: 1000, powerMaxEst: true,
-    lifetimeHours: 8000, lifetimeEst: true,
+    lifetimeHours: 6000, lifetimeEst: true,
     hotendPrice: 44.99,
     nozzleType: 'hardened',
     note: 'Leistung geschätzt (H2-Plattform); noch keine Wiki-Werte.'

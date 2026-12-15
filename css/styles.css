@@ -116,16 +116,24 @@ body {
   transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
 }
 [data-theme="dark"] .theme-toggle::after { transform: translateX(24px); }
-.theme-toggle span {
+.theme-toggle span,
+.theme-icon {
   position: absolute;
   top: 50%;
-  font-size: 10px;
+  width: 14px;
+  height: 14px;
   transform: translateY(-50%);
   color: var(--text-faint);
   pointer-events: none;
+  transition: opacity 0.2s, color 0.2s;
 }
-.theme-icon-sun { left: 8px; }
-.theme-icon-moon { right: 8px; }
+.theme-icon-sun { left: 9px; }
+.theme-icon-moon { right: 9px; }
+[data-theme="dark"] .theme-icon-sun { opacity: 0.35; }
+[data-theme="dark"] .theme-icon-moon { opacity: 1; color: #fff; }
+[data-theme="light"] .theme-icon-moon { opacity: 0.35; }
+[data-theme="light"] .theme-icon-sun { opacity: 1; color: #b45309; }
+.theme-toggle:hover { border-color: var(--accent); }
 
 /* ---------- Layout ---------- */
 .layout {
@@ -376,39 +384,6 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
   font-size: 13.5px;
 }
 
-/* ---------- Design-Pass ---------- */
-.pass-box {
-  background: var(--bg-inset);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px;
-  margin-top: 14px;
-}
-.pass-head {
-  font-size: 13px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.pass-box .hint { margin-top: 4px; }
-.pass-row { display: flex; gap: 8px; margin-top: 4px; }
-.pass-row .text-input { flex: 1; }
-.btn {
-  background: var(--bg-card);
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  color: var(--text);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 0 16px;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.btn:hover { background: var(--bg-card); border-color: var(--text-faint); }
-.btn-ghost { background: transparent; }
-
 /* ---------- Angebots-Panel ---------- */
 .offer {
   background: var(--panel-bg);
@@ -445,14 +420,34 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 }
 .offer-date { font-size: 12px; color: var(--panel-dim); margin-top: 3px; }
 
-.segmented {
+/* ---------- Marge/Festpreis: Zieh-Schieber ---------- */
+.mode-switch {
+  position: relative;
   display: flex;
   background: rgba(28, 27, 25, 0.06);
   border-radius: 10px;
   padding: 3px;
   margin: 16px 0 18px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
 }
-.seg {
+.mode-knob {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 8px;
+  background: #1c1b19;
+  transition: transform 0.25s cubic-bezier(0.34, 1.3, 0.5, 1), background 0.2s;
+  z-index: 0;
+}
+.mode-switch.right .mode-knob { transform: translateX(100%); }
+.mode-switch.dragging .mode-knob { transition: background 0.2s; }
+.mode-opt {
+  position: relative;
+  z-index: 1;
   flex: 1;
   border: 0;
   background: transparent;
@@ -463,12 +458,123 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
   color: var(--panel-dim);
   padding: 7px 0;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: color 0.18s;
+  pointer-events: none;
 }
-.seg.active {
-  background: #1c1b19;
-  color: #fff;
+.mode-switch[data-mode="margin"] .mode-opt:first-of-type,
+.mode-switch[data-mode="fixed"] .mode-opt:last-of-type { color: #fff; }
+[data-theme="light"] .mode-switch[data-mode="margin"] .mode-opt:first-of-type,
+[data-theme="light"] .mode-switch[data-mode="fixed"] .mode-opt:last-of-type { color: #fff; }
+
+/* ---------- Export-Modal ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(12, 12, 14, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: modal-fade 0.18s ease;
 }
+.modal-overlay[hidden] { display: none; }
+@keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  width: min(860px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 22px;
+  animation: modal-pop 0.22s cubic-bezier(0.34, 1.2, 0.5, 1);
+}
+@keyframes modal-pop { from { transform: scale(0.96) translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.modal-head h3 { font-size: 16px; font-weight: 700; margin: 0; }
+.modal-close {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-dim);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.15s, color 0.15s;
+}
+.modal-close:hover { border-color: var(--accent); color: var(--text); }
+.modal-close svg { width: 14px; height: 14px; }
+.modal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 20px;
+}
+@media (max-width: 720px) { .modal-grid { grid-template-columns: 1fr; } }
+.modal-preview-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 8px;
+}
+.exp-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.exp-toggle .track { flex: none; }
+.exp-toggle-text { font-weight: 600; }
+
+/* Vorschaukarte (entspricht dem PNG) */
+.exp-card {
+  background: #f3f0e9;
+  color: #1c1b19;
+  border-radius: 12px;
+  padding: 22px;
+  font-size: 13px;
+}
+.exp-part { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+.exp-meta { color: #7a766d; margin-top: 4px; font-size: 12px; }
+.exp-rows { margin-top: 16px; border-top: 1px solid rgba(28, 27, 25, 0.12); padding-top: 10px; }
+.exp-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 12.5px;
+}
+.exp-total-label {
+  margin-top: 16px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a766d;
+}
+.exp-total { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; }
+.exp-unit { color: #7a766d; font-size: 12px; margin-top: 2px; }
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+body.modal-open { overflow: hidden; }
 
 .offer-label {
   font-size: 11px;

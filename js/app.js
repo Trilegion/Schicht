@@ -118,7 +118,7 @@
     weight: $('weight'),
     hours: $('hours'),
     minutes: $('minutes'),
-    scrap: $('scrap'),
+    wear: $('wear'),
     designMin: $('design-min'),
     sliceMin: $('slice-min'),
     postMin: $('post-min'),
@@ -145,7 +145,6 @@
   let wearTouched = false;
   let priceTouched = false;
   let discountTouched = false;
-  let passCode = null;
 
   function setInput(el, value, digits = 2) {
     // type=number akzeptiert nur Punkt-Dezimalwerte — Kommas würden still verworfen
@@ -162,7 +161,6 @@
     state.weight = num(inputs.weight, state.weight);
     state.hours = num(inputs.hours, state.hours);
     state.minutes = num(inputs.minutes, state.minutes);
-    state.scrapPercent = num(inputs.scrap, state.scrapPercent);
     state.designMin = num(inputs.designMin, state.designMin);
     state.sliceMin = num(inputs.sliceMin, state.sliceMin);
     state.postMin = num(inputs.postMin, state.postMin);
@@ -176,11 +174,18 @@
   }
 
   // ---------- Presets ----------
+  function applyWearPreset() {
+    if (wearTouched) return;
+    const wearAuto = getWearPerHour(currentPrinter, currentFilament);
+    setInput(inputs.wear, wearAuto.total);
+  }
+
   function applyPrinterPreset() {
     if (!powerTouched) {
       const perMaterial = currentPrinter.power[currentFilament.cls];
       setInput(inputs.watts, perMaterial || Math.round(currentPrinter.powerPla * (POWER_FALLBACK_FACTOR[currentFilament.cls] || 1)), 0);
     }
+    applyWearPreset();
     recalc();
   }
 
@@ -192,8 +197,7 @@
   // ---------- Kalkulation & Anzeige ----------
   const SPLIT = [
     { key: 'materialCost', label: 'Filament', color: '#4a90f5' },
-    { key: 'energyCost', label: 'Strom', color: '#e0a422' },
-    { key: 'wearCost', label: 'Verschleiß', color: '#38bdf8' },
+    { key: 'energyCost', label: 'Strom & Verschleiß', color: '#e0a422' },
     { key: 'laborCost', label: 'Arbeit', color: '#34d399' },
     { key: 'packagingCost', label: 'Verpackungsmaterial', color: '#8a8a92' }
   ];
@@ -223,7 +227,6 @@
       weight: state.weight,
       hours: state.hours,
       minutes: state.minutes,
-      scrapPercent: state.scrapPercent,
       designMin: state.designMin,
       sliceMin: state.sliceMin,
       postMin: state.postMin,
@@ -232,6 +235,7 @@
       pricePerKwh: state.pricePerKwh,
       packagingMaterial: state.packagingMaterial,
       wattsOverride: num(inputs.watts, 0),
+      wearOverride: num(inputs.wear, -1) >= 0 ? num(inputs.wear, -1) : null,
       discountPercent: state.discountPercent,
       marginPercent: state.marginPercent,
       mode: state.mode,
@@ -241,7 +245,7 @@
     // Karte-Fußzeilen
     $('out-material').textContent = toggles.material.checked ? fmtEur(r.costs.materialCost) : '—';
     $('out-labor').textContent = toggles.labor.checked ? fmtEur(r.costs.laborCost) : '—';
-    $('out-energy').textContent = toggles.energy.checked ? fmtEur(r.costs.energyCost) : '—';
+    $('out-energy').textContent = toggles.energy.checked ? fmtEur(r.costs.energyCost + r.costs.wearCost) : '—';
     $('out-packaging').textContent = toggles.packaging.checked ? fmtEur(r.costs.packagingCost) : '—';
     $('card-packaging').classList.toggle('card-off', !toggles.packaging.checked);
 
@@ -272,13 +276,14 @@
     $('out-margin-after').textContent = r.price > 0 ? `${fmtNum(r.marginAfter, 1)} %` : '—';
     $('out-markup').textContent = r.totalCosts > 0 ? `${fmtNum(r.markup, 1)} %` : '—';
 
-    // Kostenaufteilung
+    // Kostenaufteilung — Strom und Verschleiß zusammen
+    const grouped = { ...r.costs, energyCost: r.costs.energyCost + r.costs.wearCost };
     const bar = $('split-bar');
     bar.innerHTML = '';
     const rowsEl = $('split-rows');
     rowsEl.innerHTML = '';
     SPLIT.forEach(({ key, label, color }) => {
-      const val = r.costs[key];
+      const val = grouped[key];
       const share = r.totalCosts > 0 ? (val / r.totalCosts) * 100 : 0;
       if (share > 0.01) {
         const seg = document.createElement('i');
@@ -293,17 +298,66 @@
     });
   }
 
-  // ---------- Marge / Festpreis ----------
-  function setMode(mode) {
+  // ---------- Marge / Festpreis: animierter Zieh-Schieber ----------
+  const modeSwitch = $('mode-switch');
+  const modeKnob = $('mode-knob');
+  let dragMode = null;
+  let dragStartX = 0;
+  let dragOffset = 0;
+
+  function setMode(mode, animate = true) {
     state.mode = mode;
-    $('seg-margin').classList.toggle('active', mode === 'margin');
-    $('seg-fixed').classList.toggle('active', mode === 'fixed');
+    modeSwitch.classList.toggle('right', mode === 'fixed');
+    modeSwitch.classList.toggle('dragging', !animate);
+    modeSwitch.dataset.mode = mode;
     $('margin-block').classList.toggle('hidden', mode !== 'margin');
     $('fixed-block').classList.toggle('hidden', mode !== 'fixed');
     recalc();
   }
-  $('seg-margin').addEventListener('click', () => setMode('margin'));
-  $('seg-fixed').addEventListener('click', () => setMode('fixed'));
+
+  function modeFromPointer(x) {
+    const rect = modeSwitch.getBoundingClientRect();
+    return (x - rect.left) > rect.width / 2 ? 'fixed' : 'margin';
+  }
+
+  modeSwitch.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.mode-opt') && e.type === 'pointerdown' && !modeSwitch.classList.contains('dragging')) {
+      // Klick auf Label: sofort umschalten, Drag trotzdem vorbereiten
+    }
+    dragMode = state.mode;
+    dragStartX = e.clientX;
+    dragOffset = 0;
+    modeSwitch.classList.add('dragging');
+    try { modeSwitch.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  modeSwitch.addEventListener('pointermove', (e) => {
+    if (dragMode === null) return;
+    dragOffset = e.clientX - dragStartX;
+    const rect = modeSwitch.getBoundingClientRect();
+    const half = rect.width / 2;
+    const base = state.mode === 'fixed' ? -half : 0;
+    const clamped = Math.max(-half, Math.min(half, base + dragOffset));
+    modeKnob.style.transform = `translateX(${clamped}px)`;
+    modeSwitch.classList.toggle('right', clamped > half / 2);
+  });
+
+  function endDrag(e) {
+    if (dragMode === null) return;
+    const moved = Math.abs(e.clientX - dragStartX) > 6;
+    const next = moved ? modeFromPointer(e.clientX) : modeFromPointer(e.clientX);
+    modeKnob.style.transform = '';
+    modeSwitch.classList.remove('dragging');
+    dragMode = null;
+    setMode(next);
+  }
+  modeSwitch.addEventListener('pointerup', endDrag);
+  modeSwitch.addEventListener('pointercancel', () => {
+    modeKnob.style.transform = '';
+    modeSwitch.classList.remove('dragging');
+    dragMode = null;
+    setMode(state.mode);
+  });
 
   inputs.marginSlider.addEventListener('input', () => {
     inputs.margin.value = inputs.marginSlider.value;
@@ -314,141 +368,154 @@
     recalc();
   });
 
-  // ---------- Design-Pass ----------
-  function randomCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let tail = '';
-    for (let i = 0; i < 6; i++) tail += chars[Math.floor(Math.random() * chars.length)];
-    return `DP-2026-${tail}`;
-  }
+  // ---------- Export-Modal: Angebot als Bild ----------
+  const modal = $('export-modal');
+  const expInputs = {
+    part: $('exp-part'),
+    customer: $('exp-customer'),
+    date: $('exp-date'),
+    count: $('exp-count'),
+    split: $('exp-split')
+  };
 
-  function passSnapshot() {
+  function exportData() {
+    readInputs();
     return {
-      customer: inputs.customer.value,
-      part: inputs.part.value,
-      count: inputs.count.value,
-      discount: inputs.discount.value,
-      printer: printerSel.value,
-      filPrice: inputs.filPrice.value,
-      weight: inputs.weight.value,
-      hours: inputs.hours.value,
-      minutes: inputs.minutes.value,
-      scrap: inputs.scrap.value,
-      designMin: inputs.designMin.value,
-      sliceMin: inputs.sliceMin.value,
-      postMin: inputs.postMin.value,
-      packMin: inputs.packMin.value,
-      wage: inputs.wage.value,
-      kwhPrice: inputs.kwhPrice.value,
-      watts: inputs.watts.value,
-      packCost: inputs.packCost.value,
-      filament: currentFilament.id,
-      margin: inputs.margin.value
+      part: expInputs.part.value.trim() || inputs.part.value.trim() || '3D-Druck Teil',
+      customer: expInputs.customer.value.trim() || inputs.customer.value.trim(),
+      date: expInputs.date.value
+        ? new Date(expInputs.date.value + 'T00:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+        : new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+      quantity: Math.max(1, Math.round(num(expInputs.count, state.quantity))),
+      showSplit: expInputs.split.checked,
+      rows: [...document.querySelectorAll('#split-rows .split-row')].map((row) => ({
+        label: row.querySelector('span').textContent.trim(),
+        value: row.querySelector('b').textContent
+      })),
+      total: $('out-total').textContent,
+      perUnit: fmtEur($('out-total').textContent === '' ? 0 : parseEur($('out-total').textContent) / Math.max(1, Math.round(num(expInputs.count, state.quantity))))
     };
   }
 
-  function passApply(data) {
-    if (!data) return;
-    inputs.customer.value = data.customer || '';
-    inputs.part.value = data.part || '';
-    if (data.count) { inputs.count.value = data.count; discountTouched = false; }
-    if (data.filPrice) { inputs.filPrice.value = data.filPrice; priceTouched = true; }
-    ['weight', 'hours', 'minutes', 'scrap', 'designMin', 'sliceMin', 'postMin', 'packMin', 'wage', 'kwhPrice', 'watts', 'packCost', 'margin'].forEach((k) => {
-      if (data[k] != null && data[k] !== '') inputs[k].value = data[k];
-    });
-    if (data.printer) {
-      printerSel.value = data.printer;
-      currentPrinter = PRINTERS.find((p) => p.id === data.printer) || currentPrinter;
-      powerTouched = true;
-      wearTouched = true;
-    }
-    if (data.filament) {
-      const f = FILAMENTS.find((x) => x.id === data.filament);
-      if (f) { currentFilament = f; filSearch.value = f.name; }
-    }
-    $('pass-status').textContent = `Geladen: ${passCode}`;
-    recalc();
+  function parseEur(s) {
+    const v = parseFloat(String(s).replace(/[^0-9,-]/g, '').replace(/\./g, '').replace(',', '.'));
+    return Number.isFinite(v) ? v : 0;
   }
 
-  $('pass-new').addEventListener('click', () => {
-    passCode = randomCode();
-    $('pass-code').value = passCode;
-    try {
-      localStorage.setItem(`schicht-pass:${passCode}`, JSON.stringify(passSnapshot()));
-      $('pass-status').textContent = `Code erzeugt und gespeichert: ${passCode}`;
-    } catch (e) {
-      $('pass-status').textContent = 'Speichern nicht möglich (lokaler Speicher blockiert).';
-    }
-  });
+  function renderExpCard() {
+    const d = exportData();
+    const card = $('exp-card');
+    const meta = [d.customer, d.date].filter(Boolean).join(' · ');
+    card.innerHTML = `
+      <div class="exp-part">${escapeHtml(d.part)}</div>
+      ${meta ? `<div class="exp-meta">${escapeHtml(meta)} · ${d.quantity} ${d.quantity === 1 ? 'Stück' : 'Stücke'}</div>` : `<div class="exp-meta">${d.date} · ${d.quantity} ${d.quantity === 1 ? 'Stück' : 'Stücke'}</div>`}
+      ${d.showSplit ? `
+        <div class="exp-rows">
+          ${d.rows.map((row) => `<div class="exp-row"><span>${escapeHtml(row.label)}</span><b>${escapeHtml(row.value)}</b></div>`).join('')}
+        </div>` : ''}
+      <div class="exp-total-label">Gesamtpreis</div>
+      <div class="exp-total">${d.total}</div>
+      <div class="exp-unit">${fmtEur(parseEur(d.total) / d.quantity)} / Stück</div>
+    `;
+  }
 
-  $('pass-load').addEventListener('click', () => {
-    const code = $('pass-code').value.trim();
-    if (!code) { $('pass-status').textContent = 'Bitte zuerst einen Code eingeben.'; return; }
-    try {
-      const raw = localStorage.getItem(`schicht-pass:${code}`);
-      if (!raw) { $('pass-status').textContent = 'Kein Angebot unter diesem Code gefunden.'; return; }
-      passCode = code;
-      passApply(JSON.parse(raw));
-    } catch (e) {
-      $('pass-status').textContent = 'Code konnte nicht gelesen werden.';
-    }
-  });
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
 
-  // ---------- Export als Bild ----------
-  $('export-btn').addEventListener('click', () => {
+  function openModal() {
+    expInputs.part.value = inputs.part.value;
+    expInputs.customer.value = inputs.customer.value;
+    expInputs.date.value = new Date().toISOString().slice(0, 10);
+    expInputs.count.value = inputs.count.value;
+    renderExpCard();
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+  }
+  function closeModal() {
+    modal.hidden = true;
+    document.body.classList.remove('modal-open');
+  }
+
+  $('export-btn').addEventListener('click', openModal);
+  $('export-close').addEventListener('click', closeModal);
+  $('export-cancel').addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+  Object.values(expInputs).forEach((el) => el.addEventListener('input', renderExpCard));
+  expInputs.split.addEventListener('change', renderExpCard);
+
+  function drawExportCanvas() {
+    const d = exportData();
+    const showSplit = d.showSplit && d.rows.some((r) => r.value !== '0,00 €');
     const c = document.createElement('canvas');
-    c.width = 880;
-    c.height = 640;
     const ctx = c.getContext && c.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return null;
+    const W = 880;
+    const pad = 56;
+    const rowH = 30;
+    const H = 250 + (showSplit ? 70 + d.rows.length * rowH : 0);
+    c.width = W;
+    c.height = H;
+
     ctx.fillStyle = '#f3f0e9';
-    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillRect(0, 0, W, H);
 
+    let y = 72;
     ctx.fillStyle = '#1c1b19';
-    ctx.font = '600 13px sans-serif';
-    ctx.fillText('DEIN ANGEBOT', 48, 64);
-    ctx.font = '13px sans-serif';
-    ctx.fillStyle = '#7a766d';
-    ctx.fillText($('offer-date').textContent, 48, 88);
+    ctx.font = '700 30px sans-serif';
+    ctx.fillText(d.part, pad, y);
 
-    ctx.fillStyle = '#1c1b19';
-    ctx.font = '700 52px sans-serif';
-    ctx.fillText($('out-total').textContent, 48, 170);
+    y += 28;
     ctx.font = '14px sans-serif';
     ctx.fillStyle = '#7a766d';
-    ctx.fillText($('out-per-unit').textContent, 48, 200);
+    const meta = [d.customer, d.date, `${d.quantity} ${d.quantity === 1 ? 'Stück' : 'Stücke'}`].filter(Boolean).join(' · ');
+    ctx.fillText(meta, pad, y);
 
-    let y = 260;
-    ctx.font = '600 12px sans-serif';
-    ctx.fillStyle = '#1c1b19';
-    ctx.fillText('KOSTENAUFTEILUNG', 48, y);
-    ctx.font = '14px sans-serif';
-    ctx.fillText($('out-costs').textContent, c.width - 48 - ctx.measureText($('out-costs').textContent).width, y);
-
-    y += 34;
-    document.querySelectorAll('#split-rows .split-row').forEach((row) => {
-      const label = row.querySelector('span').textContent.trim();
-      const value = row.querySelector('b').textContent;
+    y += 48;
+    if (showSplit) {
+      ctx.font = '600 12px sans-serif';
       ctx.fillStyle = '#1c1b19';
-      ctx.fillText(label, 56, y);
-      ctx.fillText(value, c.width - 48 - ctx.measureText(value).width, y);
-      y += 28;
-    });
+      ctx.fillText('KOSTENAUFTEILUNG', pad, y);
+      ctx.font = '13px sans-serif';
+      const costsText = $('out-costs').textContent;
+      ctx.fillText(costsText, W - pad - ctx.measureText(costsText).width, y);
+      y += 30;
+      ctx.font = '14px sans-serif';
+      d.rows.forEach((row) => {
+        ctx.fillStyle = '#1c1b19';
+        ctx.fillText(row.label, pad + 8, y);
+        ctx.fillText(row.value, W - pad - ctx.measureText(row.value).width, y);
+        y += rowH;
+      });
+      y += 16;
+    }
 
-    y += 18;
-    ctx.fillStyle = '#1c1b19';
     ctx.font = '600 12px sans-serif';
-    ctx.fillText('GEWINN', 48, y);
-    ctx.font = '16px sans-serif';
-    ctx.fillStyle = '#188a4b';
-    ctx.fillText($('out-profit').textContent, 48, y + 24);
+    ctx.fillStyle = '#7a766d';
+    ctx.fillText('GESAMTPREIS', pad, y);
+    y += 46;
+    ctx.font = '700 48px sans-serif';
+    ctx.fillStyle = '#1c1b19';
+    ctx.fillText(d.total, pad, y);
+    y += 28;
+    ctx.font = '14px sans-serif';
+    ctx.fillStyle = '#7a766d';
+    ctx.fillText(`${fmtEur(parseEur(d.total) / d.quantity)} / Stück`, pad, y);
 
     ctx.font = '12px sans-serif';
     ctx.fillStyle = '#9a968c';
-    ctx.fillText('Schicht · Kalkulation für 3D-Druck', 48, c.height - 40);
+    ctx.fillText('Schicht · Kalkulation für 3D-Druck', pad, H - 32);
 
+    return c;
+  }
+
+  $('export-download').addEventListener('click', () => {
+    const c = drawExportCanvas();
+    if (!c) return;
     const a = document.createElement('a');
-    a.download = 'schicht-angebot.png';
+    const slug = (exportData().part || 'angebot').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'angebot';
+    a.download = `schicht-${slug}.png`;
     a.href = c.toDataURL('image/png');
     a.click();
   });
@@ -457,9 +524,11 @@
   printerSel.addEventListener('change', () => {
     currentPrinter = PRINTERS.find((p) => p.id === printerSel.value) || PRINTERS[0];
     powerTouched = false;
+    wearTouched = false;
     applyPrinterPreset();
   });
   inputs.watts.addEventListener('input', () => { powerTouched = true; recalc(); });
+  inputs.wear.addEventListener('input', () => { wearTouched = true; recalc(); });
   inputs.filPrice.addEventListener('input', () => { priceTouched = true; recalc(); });
   inputs.count.addEventListener('input', () => { discountTouched = false; recalc(); });
   inputs.discount.addEventListener('input', () => { discountTouched = true; recalc(); });
@@ -471,7 +540,7 @@
   });
 
   Object.values(inputs).forEach((el) => {
-    if (!['watts', 'filPrice', 'count', 'discount', 'margin', 'marginSlider', 'fixedPrice'].includes(el.id)) {
+    if (!['watts', 'wear', 'filPrice', 'count', 'discount', 'margin', 'marginSlider', 'fixedPrice'].includes(el.id)) {
       el.addEventListener('input', recalc);
     }
   });
@@ -487,7 +556,6 @@
   setInput(inputs.weight, DEFAULTS.weight, 0);
   setInput(inputs.hours, DEFAULTS.hours, 1);
   setInput(inputs.minutes, DEFAULTS.minutes, 0);
-  setInput(inputs.scrap, DEFAULTS.scrapPercent, 0);
   setInput(inputs.kwhPrice, DEFAULTS.pricePerKwh);
   setInput(inputs.designMin, DEFAULTS.designMin, 0);
   setInput(inputs.sliceMin, DEFAULTS.sliceMin, 0);
@@ -501,4 +569,5 @@
 
   filSearch.value = currentFilament.name;
   applyFilamentPreset();
+  setMode('margin', false);
 })();
