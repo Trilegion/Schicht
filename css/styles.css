@@ -18,6 +18,7 @@
   --text-dim: #9a9aa0;
   --text-faint: #606066;
   --accent: #3d7bfd;
+  --accent-strong: #2859c2;
   --accent-soft: rgba(61, 123, 253, 0.15);
   --panel-bg: #f3f0e9;
   --panel-border: #f3f0e9;
@@ -29,23 +30,34 @@
 }
 
 [data-theme="light"] {
-  --bg: #f2f1ec;
-  --bg-card: #ffffff;
-  --bg-inset: #f6f5f1;
-  --border: #e5e3dc;
-  --border-strong: #d5d2c8;
-  --text: #1f1e1c;
-  --text-dim: #6b6862;
-  --text-faint: #a29e95;
-  --accent: #2f6ae0;
-  --accent-soft: rgba(47, 106, 224, 0.12);
-  --panel-bg: #ffffff;
-  --panel-border: #e5e3dc;
-  --panel-text: #1c1b19;
-  --panel-dim: #6b6862;
-  --panel-faint: #a29e95;
-  --shadow: 0 1px 2px rgba(31, 30, 28, 0.04), 0 10px 28px rgba(31, 30, 28, 0.07);
+  --bg: #f0eee6;
+  --bg-card: #faf9f5;
+  --bg-inset: #eae8de;
+  --border: #e3e0d5;
+  --border-strong: #d0ccbd;
+  --text: #191919;
+  --text-dim: #6e6d6a;
+  --text-faint: #9b988f;
+  --accent: #cc785c;
+  --accent-strong: #b56248;
+  --accent-soft: rgba(204, 120, 92, 0.14);
+  --panel-bg: #faf9f5;
+  --panel-border: #e3e0d5;
+  --panel-text: #191919;
+  --panel-dim: #6e6d6a;
+  --panel-faint: #9b988f;
+  --shadow: 0 1px 2px rgba(25, 25, 25, 0.05), 0 12px 32px rgba(25, 25, 25, 0.06);
   color-scheme: light;
+}
+
+/* Anthropic-Stil: Serifen-Headlines nur im Light Mode */
+[data-theme="light"] .card-head h2,
+[data-theme="light"] .brand-name,
+[data-theme="light"] .offer-title,
+[data-theme="light"] .modal-head h3 {
+  font-family: Georgia, "Times New Roman", "Iowan Old Style", serif;
+  letter-spacing: 0;
+  font-weight: 700;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -681,7 +693,7 @@ input[type="range"]::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #3d7bfd;
+  background: var(--accent, #3d7bfd);
   border: 2px solid #fff;
   cursor: pointer;
 }
@@ -751,7 +763,7 @@ input[type="range"]::-moz-range-thumb {
   margin-top: 18px;
   border: 0;
   border-radius: 11px;
-  background: #2f6ae0;
+  background: var(--accent, #2f6ae0);
   color: #fff;
   font: inherit;
   font-size: 14px;
@@ -764,7 +776,7 @@ input[type="range"]::-moz-range-thumb {
   justify-content: center;
   gap: 8px;
 }
-.btn-primary:hover { background: #2859c2; }
+.btn-primary:hover { background: var(--accent-strong, #2859c2); }
 .btn-primary .ic { width: 15px; height: 15px; flex: none; }
 .btn-primary .dl { font-size: 13px; }
 .offer-note {
