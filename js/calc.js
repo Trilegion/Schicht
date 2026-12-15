@@ -1,5 +1,5 @@
 // Kalkulationslogik — reine Funktionen, kein DOM
-// Alle Beträge in EUR, Zeiten in Stunden.
+// Beträge in EUR, Zeiten in Minuten/Hours gemischt (Eingabe Min., Kalkulation h).
 
 function getPrinterPower(printer, filament) {
   const perMaterial = printer.power && printer.power[filament.cls];
@@ -12,6 +12,7 @@ function isAbrasive(filament) {
   return MATERIAL_CLASSES[filament.cls].abrasive || filament.abrasive === true;
 }
 
+// Verschleiß-Preset je Drucker: Abschreibung + Hotend-Verschleiß
 function getWearPerHour(printer, filament) {
   const amortization = printer.price / printer.lifetimeHours;
   const life = NOZZLE_LIFE[printer.nozzleType][isAbrasive(filament) ? 'abrasive' : 'smooth'];
@@ -19,87 +20,101 @@ function getWearPerHour(printer, filament) {
   return { amortization, hotend, nozzleLifeHours: life, total: amortization + hotend };
 }
 
-// enabled: an/aus-Schalter pro Kostenblock
+function autoDiscount(quantity) {
+  if (quantity >= 50) return 20;
+  if (quantity >= 25) return 15;
+  if (quantity >= 10) return 10;
+  if (quantity >= 5) return 5;
+  return 0;
+}
+
+// enabled: Einrechnen-Schalter (Verschleiß ist immer aktiv)
 function calculate(input) {
-  const { printer, filament, power, enabled } = input;
-  const count = Math.max(1, input.count);
+  const { printer, filament, enabled } = input;
+  const quantity = Math.max(1, input.quantity);
 
   const hoursPerUnit = input.hours + input.minutes / 60;
-  const totalHours = hoursPerUnit * count;
+  const totalHours = hoursPerUnit * quantity;
 
-  const watts = input.powerOverride != null && input.powerOverride > 0
-    ? input.powerOverride
-    : getPrinterPower(printer, filament);
-  const kwh = (watts / 1000) * totalHours;
-  const energyCost = kwh * power.pricePerKwh;
-
+  // Material
   const pricePerKg = filament.pricePerKg != null ? filament.pricePerKg : filament.msrp;
-  const materialBase = (input.weight / 1000) * pricePerKg;
-  const scrapFactor = 1 + input.scrapPercent / 100;
-  const materialCost = materialBase * scrapFactor * count;
+  const materialCost = (input.weight / 1000) * pricePerKg * (1 + input.scrapPercent / 100) * quantity;
 
-  const laborHours = input.setupMinutes / 60 + (input.postMinutes / 60) * count;
-  const laborCost = laborHours * power.wagePerHour;
+  // Strom
+  const watts = input.wattsOverride != null && input.wattsOverride > 0 ? input.wattsOverride : getPrinterPower(printer, filament);
+  const kwh = (watts / 1000) * totalHours;
+  const energyCost = kwh * input.pricePerKwh;
 
-  const packagingCost = input.packagingFixed + input.packagingPerUnit * count;
-
+  // Verschleiß (immer eingerechnet)
   const wearAuto = getWearPerHour(printer, filament);
-  const wearPerHour = input.wearOverride != null && input.wearOverride >= 0
-    ? input.wearOverride
-    : wearAuto.total;
+  const wearPerHour = input.wearOverride != null && input.wearOverride >= 0 ? input.wearOverride : wearAuto.total;
   const wearCost = wearPerHour * totalHours;
 
-  const costs = {
-    energyCost: enabled.energy ? energyCost : 0,
-    materialCost: enabled.material ? materialCost : 0,
-    laborCost: enabled.labor ? laborCost : 0,
-    packagingCost: enabled.packaging ? packagingCost : 0,
-    wearCost: enabled.wear ? wearCost : 0
-  };
-  const directCost = Object.values(costs).reduce((a, b) => a + b, 0);
+  // Arbeit: Design + Slicing einmal pro Auftrag, Nacharbeit + Verpacken je Stück
+  const laborHours = (input.designMin + input.sliceMin) / 60 + ((input.postMin + input.packMin) / 60) * quantity;
+  const laborCost = laborHours * input.wagePerHour;
 
-  const marginAmount = directCost * input.marginPercent / 100;
-  const total = directCost + marginAmount;
+  // Verpackungsmaterial: einmal pro Auftrag
+  const packagingCost = input.packagingMaterial;
+
+  const costs = {
+    materialCost: enabled.material ? materialCost : 0,
+    energyCost: enabled.energy ? energyCost : 0,
+    wearCost,
+    laborCost: enabled.labor ? laborCost : 0,
+    packagingCost: enabled.packaging ? packagingCost : 0
+  };
+  const totalCosts = costs.materialCost + costs.energyCost + costs.wearCost + costs.laborCost + costs.packagingCost;
+
+  // Preis: Marge vor Rabatt, dann Mengenrabatt — oder Festpreis
+  const discountPercent = Math.min(100, Math.max(0, input.discountPercent));
+  let price;
+  if (input.mode === 'fixed') {
+    price = (input.fixedPrice || 0) * quantity;
+  } else {
+    price = totalCosts * (1 + input.marginPercent / 100) * (1 - discountPercent / 100);
+  }
+  const priceBeforeDiscount = input.mode === 'fixed'
+    ? price
+    : totalCosts * (1 + input.marginPercent / 100);
+
+  const profit = price - totalCosts;
+  const marginAfter = price > 0 ? (profit / price) * 100 : 0;
+  const markup = totalCosts > 0 ? (profit / totalCosts) * 100 : null;
 
   return {
     watts,
     hoursPerUnit,
     totalHours,
     kwh,
-    ...costs,
-    costsDisabled: {
-      energyCost: !enabled.energy,
-      materialCost: !enabled.material,
-      laborCost: !enabled.labor,
-      packagingCost: !enabled.packaging,
-      wearCost: !enabled.wear
-    },
-    materialBase,
-    scrapCost: materialBase * (scrapFactor - 1) * count,
+    costs,
+    totalCosts,
+    price,
+    priceBeforeDiscount,
+    profit,
+    marginAfter,
+    markup,
     laborHours,
-    packagingCostFull: packagingCost,
-    wearCostFull: wearCost,
     wearPerHour,
     wearAuto,
-    directCost,
-    marginPercent: input.marginPercent,
-    marginAmount,
-    total,
-    perUnit: total / count
+    quantity,
+    discountPercent
   };
 }
 
 const DEFAULTS = {
-  count: 1,
+  quantity: 1,
   weight: 0,
   hours: 0,
   minutes: 0,
   scrapPercent: 0,
-  powerPricePerKwh: 0.36,
-  setupMinutes: 10,
-  postMinutes: 5,
+  pricePerKwh: 0.36,
+  designMin: 0,
+  sliceMin: 0,
+  postMin: 0,
+  packMin: 0,
   wagePerHour: 10,
-  packagingFixed: 0.50,
-  packagingPerUnit: 0.30,
+  packagingMaterial: 0,
+  discountPercent: 0,
   marginPercent: 5
 };
