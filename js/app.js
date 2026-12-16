@@ -114,7 +114,6 @@
     supportPct: $('support-pct'),
     supportPrice: $('support-price'),
     failure: $('failure'),
-    designMin: $('design-min'),
     workMin: $('work-min'),
     wage: $('wage'),
     kwhPrice: $('kwh-price'),
@@ -157,7 +156,6 @@
     state.supportPercent = num(inputs.supportPct, state.supportPercent);
     state.supportPricePerKg = num(inputs.supportPrice, state.supportPricePerKg);
     state.failurePercent = num(inputs.failure, state.failurePercent);
-    state.designMin = num(inputs.designMin, state.designMin);
     state.workMin = num(inputs.workMin, state.workMin);
     state.wagePerHour = num(inputs.wage, state.wagePerHour);
     state.pricePerKwh = num(inputs.kwhPrice, state.pricePerKwh);
@@ -227,7 +225,6 @@
       supportPercent: state.supportPercent,
       supportPricePerKg: state.supportPricePerKg,
       failurePercent: state.failurePercent,
-      designMin: state.designMin,
       workMin: state.workMin,
       wagePerHour: state.wagePerHour,
       pricePerKwh: state.pricePerKwh,
@@ -256,8 +253,7 @@
       : 'Druckzeit eintragen für den Energieverbrauch.';
 
     // Arbeit-Pill
-    const totalMin = state.designMin + state.workMin * state.quantity;
-    $('labor-pill').textContent = `${fmtNum(totalMin, 0)} Min.`;
+    $('labor-pill').textContent = `${fmtNum(state.workMin, 0)} Min.`;
 
     // UVP-Badge
     const isPresetPrice = Math.abs(num(inputs.filPrice, 0) - currentFilament.msrp) < 0.005;
@@ -351,7 +347,6 @@
         failure: inputs.failure.value,
         watts: inputs.watts.value,
         powerTouched,
-        designMin: inputs.designMin.value,
         workMin: inputs.workMin.value,
         wage: inputs.wage.value,
         kwhPrice: inputs.kwhPrice.value,
@@ -401,10 +396,9 @@
       opt(inputs.supportPrice, d.supportPrice);
       opt(inputs.failure, d.failure, 0);
       opt(inputs.watts, d.watts, 0);
-      opt(inputs.designMin, d.designMin, 0);
-      if (d.workMin != null && d.workMin !== '') opt(inputs.workMin, d.workMin, 0);
-      else if (d.sliceMin != null || d.postMin != null || d.packMin != null) {
-        opt(inputs.workMin, (parseFloat(d.sliceMin) || 0) + (parseFloat(d.postMin) || 0) + (parseFloat(d.packMin) || 0), 0);
+      if (d.workMin != null && d.workMin !== '') opt(inputs.workMin, (parseFloat(d.workMin) || 0) + (parseFloat(d.designMin) || 0), 0);
+      else if (d.sliceMin != null || d.postMin != null || d.packMin != null || d.designMin != null) {
+        opt(inputs.workMin, (parseFloat(d.sliceMin) || 0) + (parseFloat(d.postMin) || 0) + (parseFloat(d.packMin) || 0) + (parseFloat(d.designMin) || 0), 0);
       }
       opt(inputs.wage, d.wage, 0);
       opt(inputs.kwhPrice, d.kwhPrice);
@@ -734,7 +728,6 @@
       supportPct: inputs.supportPct.value,
       supportPrice: inputs.supportPrice.value,
       failure: inputs.failure.value,
-      designMin: inputs.designMin.value,
       workMin: inputs.workMin.value,
       wage: inputs.wage.value,
       kwhPrice: inputs.kwhPrice.value,
@@ -772,9 +765,8 @@
     setv(inputs.supportPct, d.supportPct, 0);
     setv(inputs.supportPrice, d.supportPrice);
     setv(inputs.failure, d.failure, 0);
-    setv(inputs.designMin, d.designMin, 0);
-    if (d.workMin != null && d.workMin !== '') setv(inputs.workMin, d.workMin, 0);
-    else setv(inputs.workMin, (parseFloat(d.sliceMin) || 0) + (parseFloat(d.postMin) || 0) + (parseFloat(d.packMin) || 0), 0);
+    if (d.workMin != null && d.workMin !== '') setv(inputs.workMin, (parseFloat(d.workMin) || 0) + (parseFloat(d.designMin) || 0), 0);
+    else setv(inputs.workMin, (parseFloat(d.sliceMin) || 0) + (parseFloat(d.postMin) || 0) + (parseFloat(d.packMin) || 0) + (parseFloat(d.designMin) || 0), 0);
     setv(inputs.wage, d.wage, 0);
     setv(inputs.kwhPrice, d.kwhPrice);
     setv(inputs.packCost, d.packCost);
@@ -903,7 +895,6 @@
     setInput(inputs.supportPrice, DEFAULTS.supportPricePerKg);
     setInput(inputs.failure, DEFAULTS.failurePercent, 0);
     setInput(inputs.kwhPrice, DEFAULTS.pricePerKwh);
-    setInput(inputs.designMin, DEFAULTS.designMin, 0);
     setInput(inputs.workMin, DEFAULTS.workMin, 0);
     setInput(inputs.wage, DEFAULTS.wagePerHour, 0);
     setInput(inputs.packCost, DEFAULTS.packagingMaterial);
@@ -963,7 +954,6 @@
   setInput(inputs.supportPrice, DEFAULTS.supportPricePerKg);
   setInput(inputs.failure, DEFAULTS.failurePercent, 0);
   setInput(inputs.kwhPrice, DEFAULTS.pricePerKwh);
-  setInput(inputs.designMin, DEFAULTS.designMin, 0);
   setInput(inputs.workMin, DEFAULTS.workMin, 0);
   setInput(inputs.wage, DEFAULTS.wagePerHour, 0);
   setInput(inputs.packCost, DEFAULTS.packagingMaterial);
