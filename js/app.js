@@ -130,9 +130,7 @@
     supportPrice: $('support-price'),
     failure: $('failure'),
     designMin: $('design-min'),
-    sliceMin: $('slice-min'),
-    postMin: $('post-min'),
-    packMin: $('pack-min'),
+    workMin: $('work-min'),
     wage: $('wage'),
     kwhPrice: $('kwh-price'),
     watts: $('watts'),
@@ -175,9 +173,7 @@
     state.supportPricePerKg = num(inputs.supportPrice, state.supportPricePerKg);
     state.failurePercent = num(inputs.failure, state.failurePercent);
     state.designMin = num(inputs.designMin, state.designMin);
-    state.sliceMin = num(inputs.sliceMin, state.sliceMin);
-    state.postMin = num(inputs.postMin, state.postMin);
-    state.packMin = num(inputs.packMin, state.packMin);
+    state.workMin = num(inputs.workMin, state.workMin);
     state.wagePerHour = num(inputs.wage, state.wagePerHour);
     state.pricePerKwh = num(inputs.kwhPrice, state.pricePerKwh);
     state.packagingMaterial = num(inputs.packCost, state.packagingMaterial);
@@ -225,9 +221,6 @@
     if (!discountTouched) {
       state.discountPercent = autoDiscount(state.quantity);
       setInput(inputs.discount, state.discountPercent, 0);
-      $('auto-badge').textContent = 'Automatik';
-    } else {
-      $('auto-badge').textContent = 'Manuell';
     }
 
     const r = calculate({
@@ -247,9 +240,7 @@
       supportPricePerKg: state.supportPricePerKg,
       failurePercent: state.failurePercent,
       designMin: state.designMin,
-      sliceMin: state.sliceMin,
-      postMin: state.postMin,
-      packMin: state.packMin,
+      workMin: state.workMin,
       wagePerHour: state.wagePerHour,
       pricePerKwh: state.pricePerKwh,
       packagingMaterial: state.packagingMaterial,
@@ -277,7 +268,7 @@
       : 'Druckzeit eintragen für den Energieverbrauch.';
 
     // Arbeit-Pill
-    const totalMin = state.designMin + state.sliceMin + (state.postMin + state.packMin) * state.quantity;
+    const totalMin = state.designMin + state.workMin * state.quantity;
     $('labor-pill').textContent = `${fmtNum(totalMin, 0)} Min.`;
 
     // UVP-Badge
@@ -343,9 +334,7 @@
         watts: inputs.watts.value,
         powerTouched,
         designMin: inputs.designMin.value,
-        sliceMin: inputs.sliceMin.value,
-        postMin: inputs.postMin.value,
-        packMin: inputs.packMin.value,
+        workMin: inputs.workMin.value,
         wage: inputs.wage.value,
         kwhPrice: inputs.kwhPrice.value,
         packCost: inputs.packCost.value,
@@ -393,9 +382,10 @@
       opt(inputs.failure, d.failure, 0);
       opt(inputs.watts, d.watts, 0);
       opt(inputs.designMin, d.designMin, 0);
-      opt(inputs.sliceMin, d.sliceMin, 0);
-      opt(inputs.postMin, d.postMin, 0);
-      opt(inputs.packMin, d.packMin, 0);
+      if (d.workMin != null && d.workMin !== '') opt(inputs.workMin, d.workMin, 0);
+      else if (d.sliceMin != null || d.postMin != null || d.packMin != null) {
+        opt(inputs.workMin, (parseFloat(d.sliceMin) || 0) + (parseFloat(d.postMin) || 0) + (parseFloat(d.packMin) || 0), 0);
+      }
       opt(inputs.wage, d.wage, 0);
       opt(inputs.kwhPrice, d.kwhPrice);
       opt(inputs.packCost, d.packCost);
@@ -725,9 +715,7 @@
       supportPrice: inputs.supportPrice.value,
       failure: inputs.failure.value,
       designMin: inputs.designMin.value,
-      sliceMin: inputs.sliceMin.value,
-      postMin: inputs.postMin.value,
-      packMin: inputs.packMin.value,
+      workMin: inputs.workMin.value,
       wage: inputs.wage.value,
       kwhPrice: inputs.kwhPrice.value,
       packCost: inputs.packCost.value,
@@ -764,9 +752,8 @@
     setv(inputs.supportPrice, d.supportPrice);
     setv(inputs.failure, d.failure, 0);
     setv(inputs.designMin, d.designMin, 0);
-    setv(inputs.sliceMin, d.sliceMin, 0);
-    setv(inputs.postMin, d.postMin, 0);
-    setv(inputs.packMin, d.packMin, 0);
+    if (d.workMin != null && d.workMin !== '') setv(inputs.workMin, d.workMin, 0);
+    else setv(inputs.workMin, (parseFloat(d.sliceMin) || 0) + (parseFloat(d.postMin) || 0) + (parseFloat(d.packMin) || 0), 0);
     setv(inputs.wage, d.wage, 0);
     setv(inputs.kwhPrice, d.kwhPrice);
     setv(inputs.packCost, d.packCost);
@@ -872,6 +859,47 @@
     $('fmt-switch').querySelectorAll('.fmt-opt').forEach((b) => b.classList.toggle('active', b === btn));
   });
 
+  // ---------- Zurücksetzen ----------
+  $('reset-btn').addEventListener('click', () => {
+    let ok = true;
+    try { ok = window.confirm('Alle Eingaben zurücksetzen?'); } catch (e) {}
+    if (ok === false) return;
+    try { localStorage.removeItem('schicht-state'); } catch (e) {}
+    currentProjectId = null;
+    $('proj-name').value = '';
+    inputs.part.value = '';
+    inputs.customer.value = '';
+    powerTouched = false;
+    wearTouched = false;
+    priceTouched = false;
+    discountTouched = false;
+    setInput(inputs.count, DEFAULTS.quantity, 0);
+    setInput(inputs.weight, DEFAULTS.weight, 0);
+    setInput(inputs.hours, DEFAULTS.hours, 1);
+    setInput(inputs.minutes, DEFAULTS.minutes, 0);
+    setInput(inputs.supportPct, DEFAULTS.supportPercent, 0);
+    setInput(inputs.supportPrice, DEFAULTS.supportPricePerKg);
+    setInput(inputs.failure, DEFAULTS.failurePercent, 0);
+    setInput(inputs.kwhPrice, DEFAULTS.pricePerKwh);
+    setInput(inputs.designMin, DEFAULTS.designMin, 0);
+    setInput(inputs.workMin, DEFAULTS.workMin, 0);
+    setInput(inputs.wage, DEFAULTS.wagePerHour, 0);
+    setInput(inputs.packCost, DEFAULTS.packagingMaterial);
+    setInput(inputs.margin, DEFAULTS.marginPercent, 0);
+    inputs.marginSlider.value = DEFAULTS.marginPercent;
+    setInput(inputs.fixedPrice, 0);
+    toggles.material.checked = true;
+    toggles.labor.checked = true;
+    toggles.energy.checked = true;
+    toggles.packaging.checked = false;
+    currentPrinter = PRINTERS.find((p) => p.id === 'x2d') || PRINTERS[0];
+    printerSel.value = currentPrinter.id;
+    currentFilament = FILAMENTS[0];
+    filSearch.value = currentFilament.name;
+    setMode('margin');
+    applyFilamentPreset();
+  });
+
   // ---------- Events ----------
   printerSel.addEventListener('change', () => {
     currentPrinter = PRINTERS.find((p) => p.id === printerSel.value) || PRINTERS[0];
@@ -913,9 +941,7 @@
   setInput(inputs.failure, DEFAULTS.failurePercent, 0);
   setInput(inputs.kwhPrice, DEFAULTS.pricePerKwh);
   setInput(inputs.designMin, DEFAULTS.designMin, 0);
-  setInput(inputs.sliceMin, DEFAULTS.sliceMin, 0);
-  setInput(inputs.postMin, DEFAULTS.postMin, 0);
-  setInput(inputs.packMin, DEFAULTS.packMin, 0);
+  setInput(inputs.workMin, DEFAULTS.workMin, 0);
   setInput(inputs.wage, DEFAULTS.wagePerHour, 0);
   setInput(inputs.packCost, DEFAULTS.packagingMaterial);
   setInput(inputs.margin, DEFAULTS.marginPercent, 0);

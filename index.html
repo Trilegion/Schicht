@@ -35,10 +35,15 @@
         </svg>
         <span class="brand-name">Schicht</span>
       </a>
+      <div class="topbar-actions">
+      <button class="topbar-btn" id="reset-btn" aria-label="Alles zurücksetzen" title="Alle Werte zurücksetzen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
       <button class="theme-toggle" id="theme-toggle" aria-label="Design wechseln" title="Design wechseln">
         <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
+      </div>
     </div>
   </header>
 
@@ -80,7 +85,7 @@
         </div>
         <div class="grid-2">
           <label class="field">
-            <span>Menge <em class="badge-accent" id="auto-badge">Automatik</em></span>
+            <span>Menge</span>
             <div class="input-unit"><input type="number" id="count" min="1" step="1"><b>Stk.</b></div>
           </label>
           <label class="field">
@@ -176,18 +181,8 @@
             <div class="input-unit"><input type="number" id="design-min" min="0" step="1"><b>Min.</b></div>
           </label>
           <label class="field">
-            <span>Slicen &amp; Vorbereitung</span>
-            <div class="input-unit"><input type="number" id="slice-min" min="0" step="1"><b>Min.</b></div>
-          </label>
-        </div>
-        <div class="grid-2">
-          <label class="field">
-            <span>Nachbearbeitung</span>
-            <div class="input-unit"><input type="number" id="post-min" min="0" step="1"><b>Min.</b></div>
-          </label>
-          <label class="field">
-            <span>Verpacken</span>
-            <div class="input-unit"><input type="number" id="pack-min" min="0" step="1"><b>Min.</b></div>
+            <span>Slicen &amp; Nacharbeit</span>
+            <div class="input-unit"><input type="number" id="work-min" min="0" step="1"><b>Min.</b></div>
           </label>
         </div>
         <label class="field">
@@ -195,7 +190,7 @@
           <div class="input-unit"><input type="number" id="wage" min="0" step="0.5"><b>€/h</b></div>
         </label>
 
-        <p class="hint">Design und Slicing zählen einmal pro Auftrag; Material, Druck, Nachbearbeitung und Verpackung zählen je Stück.</p>
+        <p class="hint">Design zählt einmal pro Auftrag; Slicen, Nacharbeit und Verpacken zusammen je Stück.</p>
         <div class="card-foot"><span>Arbeitskosten</span><b id="out-labor">0,00 €</b></div>
       </div>
 

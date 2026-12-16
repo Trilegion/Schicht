@@ -621,6 +621,37 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 .proj-row .btn { flex: 1; }
 .import-row { display: flex; gap: 8px; margin-top: 14px; }
 .import-row .btn { flex: 1; }
+.btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.05s;
+}
+.btn:hover { border-color: var(--accent); }
+.btn:active { transform: translateY(1px); }
+.btn-ghost { background: transparent; color: var(--text-dim); }
+.btn-ghost:hover { border-color: var(--neg); color: var(--neg); }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.topbar-btn {
+  width: 38px;
+  height: 30px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-dim);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.15s, color 0.15s;
+}
+.topbar-btn svg { width: 15px; height: 15px; }
+.topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
 .hint-ok { color: var(--pos); }
 .hint-err { color: var(--neg); }
 .field-label-plain {

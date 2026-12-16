@@ -53,8 +53,8 @@ function calculate(input) {
   const wearPerHour = input.wearOverride != null && input.wearOverride >= 0 ? input.wearOverride : wearAuto.total;
   const wearCost = wearPerHour * totalHours;
 
-  // Arbeit: Design + Slicing einmal pro Auftrag, Nacharbeit + Verpacken je Stück
-  const laborHours = (input.designMin + input.sliceMin) / 60 + ((input.postMin + input.packMin) / 60) * quantity;
+  // Arbeit: Design einmal pro Auftrag, Slicen & Nacharbeit (inkl. Verpacken) je Stück
+  const laborHours = input.designMin / 60 + ((input.workMin || 0) / 60) * quantity;
   const laborCost = laborHours * input.wagePerHour;
 
   // Verpackungsmaterial: einmal pro Auftrag
@@ -119,9 +119,7 @@ const DEFAULTS = {
   failurePercent: 0,
   pricePerKwh: 0.36,
   designMin: 0,
-  sliceMin: 0,
-  postMin: 0,
-  packMin: 0,
+  workMin: 0,
   wagePerHour: 10,
   packagingMaterial: 0,
   discountPercent: 0,

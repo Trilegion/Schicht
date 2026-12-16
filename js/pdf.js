@@ -80,49 +80,68 @@ function pdfLogoOps(x, y, size) {
 
 function buildOfferPdf(d) {
   const W = 595, H = 842, PAD = 56, MAXW = W - PAD * 2;
+  const DARK = [0.1098, 0.1059, 0.098];
+  const CREAM = [0.9529, 0.9412, 0.9137];
+  const DIM = [0.4784, 0.4627, 0.4275];
+  const FAINT = [0.6588, 0.6431, 0.6039];
+  const RULE = [0.8902, 0.8784, 0.8353];
   const esc = (s) => Array.from(pdfWinAnsiBytes(s), (b) => String.fromCharCode(b)).join('');
-  const text = (x, y, str, { bold = false, size = 14, color = PDF_TEXT, right = false } = {}) => {
+  const text = (x, y, str, { bold = false, size = 14, color = DARK, right = false } = {}) => {
     let tx = x;
     if (right) tx = x - pdfTextWidth(str, bold, size);
     return `BT /${bold ? 'F2' : 'F1'} ${size} Tf ${color.map(pdfNum).join(' ')} rg 1 0 0 1 ${pdfNum(tx)} ${pdfNum(y)} Tm (${esc(str)}) Tj ET\n`;
   };
+  const rect = (x, y, w, h, color) => `${color.map(pdfNum).join(' ')} rg ${pdfNum(x)} ${pdfNum(y)} ${pdfNum(w)} ${pdfNum(h)} re f\n`;
 
-  let ops = `1 1 1 rg ${pdfNum(W)} ${pdfNum(H)} re f\n${PDF_BG.map(pdfNum).join(' ')} rg 0 0 ${pdfNum(W)} ${pdfNum(H)} re f\n`;
+  let ops = rect(0, 0, W, H, CREAM);
 
-  const partSize = pdfFitSize(d.part, true, 30, 18, MAXW);
-  let y = H - 72;
+  // Kopfzeile: Logo + Wortmarke links, ANGEBOT + Datum rechts, Linie darunter
+  ops += pdfLogoOps(PAD, H - 74, 26);
+  ops += text(PAD + 36, H - 64, 'Schicht', { bold: true, size: 15 });
+  ops += text(W - PAD, H - 60, 'ANGEBOT', { bold: true, size: 11, right: true });
+  ops += text(W - PAD, H - 76, d.date, { size: 10, color: FAINT, right: true });
+  ops += rect(PAD, H - 92, MAXW, 0.8, DARK);
+
+  // Teil + Meta
+  const partSize = pdfFitSize(d.part, true, 28, 17, MAXW);
+  let y = H - 136;
   ops += text(PAD, y, d.part, { bold: true, size: partSize });
-
-  y -= 28;
+  y -= 24;
   const meta = [d.customer, d.date, `${d.quantity} ${d.quantity === 1 ? 'Stück' : 'Stücke'}`].filter(Boolean).join(' · ');
-  ops += text(PAD, y, meta, { size: 14, color: PDF_DIM });
+  ops += text(PAD, y, meta, { size: 12, color: DIM });
 
-  y -= 48;
+  // Kostenaufteilung als Tabelle
   const showSplit = d.showSplit && d.rows.some((r) => r.value !== '0,00 €');
   if (showSplit) {
-    ops += text(PAD, y, 'KOSTENAUFTEILUNG', { bold: true, size: 12 });
-    ops += text(W - PAD, y, d.costs, { size: 13, right: true });
-    y -= 30;
+    y -= 44;
+    ops += text(PAD, y, 'KOSTENAUFTEILUNG', { bold: true, size: 10, color: FAINT });
+    ops += text(W - PAD, y, 'BETRAG (EUR)', { bold: true, size: 10, color: FAINT, right: true });
+    y -= 8;
+    ops += rect(PAD, y, MAXW, 0.7, RULE);
+    y -= 22;
     for (const row of d.rows) {
-      ops += text(PAD + 8, y, row.label, { size: 14 });
-      ops += text(W - PAD, y, row.value, { size: 14, right: true });
-      y -= 22;
+      ops += text(PAD + 6, y, row.label, { size: 12 });
+      ops += text(W - PAD - 6, y, row.value, { size: 12, right: true });
+      y -= 20;
+      ops += rect(PAD, y, MAXW, 0.5, RULE);
     }
-    y -= 16;
+    y -= 24;
+    ops += text(PAD + 6, y, 'Kosten gesamt', { bold: true, size: 12 });
+    ops += text(W - PAD - 6, y, d.costs, { bold: true, size: 12, right: true });
   }
 
-  ops += text(PAD, y, 'GESAMTPREIS', { bold: true, size: 12, color: PDF_DIM });
-  y -= 46;
-  const totalSize = pdfFitSize(d.total, true, 48, 30, MAXW);
-  ops += text(PAD, y, d.total, { bold: true, size: totalSize });
-  y -= 28;
-  ops += text(PAD, y, d.perUnit, { size: 14, color: PDF_DIM });
+  // Gesamtpreis-Block unten
+  const blockTop = 224, blockH = 104, blockBottom = blockTop - blockH;
+  ops += rect(PAD, blockBottom, MAXW, blockH, DARK);
+  ops += text(PAD + 24, blockTop - 34, 'GESAMTPREIS', { bold: true, size: 10, color: FAINT });
+  ops += text(W - PAD - 24, blockTop - 34, d.perUnit + ' / Stück', { size: 11, color: FAINT, right: true });
+  const totalSize = pdfFitSize(d.total, true, 40, 24, MAXW - 48);
+  ops += text(PAD + 24, blockBottom + 26, d.total, { bold: true, size: totalSize, color: CREAM });
 
-  ops += text(PAD, 40, 'Schicht · Kalkulation für 3D-Druck', { size: 12, color: PDF_FAINT });
-  const wordmark = 'Schicht';
-  const wordW = pdfTextWidth(wordmark, true, 15);
-  ops += pdfLogoOps(W - PAD - wordW - 40, 28, 30);
-  ops += text(W - PAD, 40, wordmark, { bold: true, size: 15, right: true });
+  // Fußzeile
+  ops += rect(PAD, 64, MAXW, 0.7, RULE);
+  ops += text(PAD, 48, 'Schicht · Kalkulation für 3D-Druck', { size: 9, color: FAINT });
+  ops += text(W - PAD, 48, 'Alle Preise inkl. Material, Arbeit, Strom, Verschleiß und Verpackung.', { size: 9, color: FAINT, right: true });
 
   const streamBytes = Array.from(ops, (ch) => ch.charCodeAt(0) & 0xFF);
 
