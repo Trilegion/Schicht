@@ -126,6 +126,9 @@
     hours: $('hours'),
     minutes: $('minutes'),
     wear: $('wear'),
+    supportPct: $('support-pct'),
+    supportPrice: $('support-price'),
+    failure: $('failure'),
     designMin: $('design-min'),
     sliceMin: $('slice-min'),
     postMin: $('post-min'),
@@ -168,6 +171,9 @@
     state.weight = num(inputs.weight, state.weight);
     state.hours = num(inputs.hours, state.hours);
     state.minutes = num(inputs.minutes, state.minutes);
+    state.supportPercent = num(inputs.supportPct, state.supportPercent);
+    state.supportPricePerKg = num(inputs.supportPrice, state.supportPricePerKg);
+    state.failurePercent = num(inputs.failure, state.failurePercent);
     state.designMin = num(inputs.designMin, state.designMin);
     state.sliceMin = num(inputs.sliceMin, state.sliceMin);
     state.postMin = num(inputs.postMin, state.postMin);
@@ -205,7 +211,9 @@
   // ---------- Kalkulation & Anzeige ----------
   const SPLIT = [
     { key: 'materialCost', label: 'Filament', color: '#4a90f5' },
+    { key: 'supportCost', label: 'Support-Material', color: '#9b6ef3' },
     { key: 'energyCost', label: 'Strom & Verschleiß', color: '#e0a422' },
+    { key: 'riskCost', label: 'Fehlquote', color: '#f472b6' },
     { key: 'laborCost', label: 'Arbeit', color: '#34d399' },
     { key: 'packagingCost', label: 'Verpackungsmaterial', color: '#8a8a92' }
   ];
@@ -235,6 +243,9 @@
       weight: state.weight,
       hours: state.hours,
       minutes: state.minutes,
+      supportPercent: state.supportPercent,
+      supportPricePerKg: state.supportPricePerKg,
+      failurePercent: state.failurePercent,
       designMin: state.designMin,
       sliceMin: state.sliceMin,
       postMin: state.postMin,
@@ -251,7 +262,7 @@
     });
 
     // Karte-Fußzeilen
-    $('out-material').textContent = toggles.material.checked ? fmtEur(r.costs.materialCost) : '—';
+    $('out-material').textContent = toggles.material.checked ? fmtEur(r.costs.materialCost + r.costs.supportCost) : '—';
     $('out-labor').textContent = toggles.labor.checked ? fmtEur(r.costs.laborCost) : '—';
     $('out-energy').textContent = toggles.energy.checked ? fmtEur(r.costs.energyCost + r.costs.wearCost) : '—';
     $('out-packaging').textContent = toggles.packaging.checked ? fmtEur(r.costs.packagingCost) : '—';
@@ -326,6 +337,9 @@
         minutes: inputs.minutes.value,
         wear: inputs.wear.value,
         wearTouched,
+        supportPct: inputs.supportPct.value,
+        supportPrice: inputs.supportPrice.value,
+        failure: inputs.failure.value,
         watts: inputs.watts.value,
         powerTouched,
         designMin: inputs.designMin.value,
@@ -374,6 +388,9 @@
       opt(inputs.hours, d.hours, 1);
       opt(inputs.minutes, d.minutes, 0);
       opt(inputs.wear, d.wear);
+      opt(inputs.supportPct, d.supportPct, 0);
+      opt(inputs.supportPrice, d.supportPrice);
+      opt(inputs.failure, d.failure, 0);
       opt(inputs.watts, d.watts, 0);
       opt(inputs.designMin, d.designMin, 0);
       opt(inputs.sliceMin, d.sliceMin, 0);
@@ -639,13 +656,220 @@
   }
 
   $('export-download').addEventListener('click', () => {
-    const c = drawExportCanvas();
-    if (!c) return;
+    const d = exportData();
+    const slug = (d.part || 'angebot').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'angebot';
+    let blob;
+    if (exportFmt === 'pdf') {
+      blob = buildOfferPdf({
+        part: d.part,
+        customer: d.customer,
+        date: d.date,
+        quantity: d.quantity,
+        showSplit: d.showSplit,
+        rows: d.rows,
+        costs: $('out-costs').textContent,
+        total: d.total,
+        perUnit: fmtEur(parseEur(d.total) / d.quantity)
+      });
+    } else {
+      const c = drawExportCanvas();
+      if (!c) return;
+      blob = null;
+      const a = document.createElement('a');
+      a.download = `schicht-${slug}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+      return;
+    }
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const slug = (exportData().part || 'angebot').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'angebot';
-    a.download = `schicht-${slug}.png`;
-    a.href = c.toDataURL('image/png');
+    a.download = `schicht-${slug}.pdf`;
+    a.href = url;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  });
+
+  // ---------- Projekte speichern/laden ----------
+  const PROJECTS_KEY = 'schicht-projects';
+  let currentProjectId = null;
+
+  function readProjects() {
+    try {
+      const list = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+  function writeProjects(list) {
+    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function projectData() {
+    return {
+      part: inputs.part.value,
+      customer: inputs.customer.value,
+      printerId: currentPrinter.id,
+      filamentId: currentFilament.id,
+      filPrice: inputs.filPrice.value,
+      priceTouched,
+      watts: inputs.watts.value,
+      powerTouched,
+      wear: inputs.wear.value,
+      wearTouched,
+      count: inputs.count.value,
+      discount: inputs.discount.value,
+      discountTouched,
+      weight: inputs.weight.value,
+      hours: inputs.hours.value,
+      minutes: inputs.minutes.value,
+      supportPct: inputs.supportPct.value,
+      supportPrice: inputs.supportPrice.value,
+      failure: inputs.failure.value,
+      designMin: inputs.designMin.value,
+      sliceMin: inputs.sliceMin.value,
+      postMin: inputs.postMin.value,
+      packMin: inputs.packMin.value,
+      wage: inputs.wage.value,
+      kwhPrice: inputs.kwhPrice.value,
+      packCost: inputs.packCost.value,
+      toggles: {
+        material: toggles.material.checked,
+        labor: toggles.labor.checked,
+        energy: toggles.energy.checked,
+        packaging: toggles.packaging.checked
+      },
+      mode: state.mode,
+      margin: inputs.margin.value,
+      fixedPrice: inputs.fixedPrice.value
+    };
+  }
+
+  function applyProjectData(d) {
+    if (!d || typeof d !== 'object') return;
+    if (d.part != null) inputs.part.value = d.part;
+    if (d.customer != null) inputs.customer.value = d.customer;
+    const p = PRINTERS.find((x) => x.id === d.printerId);
+    if (p) { currentPrinter = p; printerSel.value = p.id; }
+    const f = FILAMENTS.find((x) => x.id === d.filamentId);
+    if (f) { currentFilament = f; filSearch.value = f.name; }
+    const setv = (el, v, dg) => { if (v != null && v !== '') setInput(el, v, dg); };
+    setv(inputs.filPrice, d.filPrice); priceTouched = !!d.priceTouched;
+    setv(inputs.watts, d.watts, 0); powerTouched = !!d.powerTouched;
+    setv(inputs.wear, d.wear); wearTouched = !!d.wearTouched;
+    setv(inputs.count, d.count, 0);
+    setv(inputs.discount, d.discount, 0); discountTouched = !!d.discountTouched;
+    setv(inputs.weight, d.weight, 1);
+    setv(inputs.hours, d.hours, 1);
+    setv(inputs.minutes, d.minutes, 0);
+    setv(inputs.supportPct, d.supportPct, 0);
+    setv(inputs.supportPrice, d.supportPrice);
+    setv(inputs.failure, d.failure, 0);
+    setv(inputs.designMin, d.designMin, 0);
+    setv(inputs.sliceMin, d.sliceMin, 0);
+    setv(inputs.postMin, d.postMin, 0);
+    setv(inputs.packMin, d.packMin, 0);
+    setv(inputs.wage, d.wage, 0);
+    setv(inputs.kwhPrice, d.kwhPrice);
+    setv(inputs.packCost, d.packCost);
+    setv(inputs.margin, d.margin, 0);
+    setv(inputs.fixedPrice, d.fixedPrice);
+    if (d.toggles) {
+      Object.entries(toggles).forEach(([k, el]) => {
+        if (typeof d.toggles[k] === 'boolean') el.checked = d.toggles[k];
+      });
+    }
+    if (d.mode === 'fixed' || d.mode === 'margin') setMode(d.mode);
+    recalc();
+  }
+
+  function refreshProjList() {
+    const sel = $('proj-select');
+    const list = readProjects();
+    sel.innerHTML = '';
+    list.forEach((proj) => {
+      const opt = document.createElement('option');
+      opt.value = proj.id;
+      const date = new Date(proj.savedAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      opt.textContent = `${proj.name} · ${date}`;
+      sel.appendChild(opt);
+    });
+    if (currentProjectId && list.some((p) => p.id === currentProjectId)) sel.value = currentProjectId;
+  }
+
+  $('proj-save').addEventListener('click', () => {
+    const name = ($('proj-name').value.trim() || inputs.part.value.trim() || 'Unbenannt').slice(0, 60);
+    const list = readProjects();
+    const existing = currentProjectId ? list.findIndex((p) => p.id === currentProjectId) : -1;
+    if (existing >= 0) {
+      list[existing].name = name;
+      list[existing].savedAt = Date.now();
+      list[existing].data = projectData();
+    } else {
+      currentProjectId = 'p' + Date.now().toString(36);
+      list.unshift({ id: currentProjectId, name, savedAt: Date.now(), data: projectData() });
+    }
+    writeProjects(list.slice(0, 30));
+    refreshProjList();
+  });
+
+  $('proj-load').addEventListener('click', () => {
+    const id = $('proj-select').value;
+    const proj = readProjects().find((p) => p.id === id);
+    if (!proj) return;
+    currentProjectId = proj.id;
+    $('proj-name').value = proj.name;
+    applyProjectData(proj.data);
+  });
+
+  $('proj-delete').addEventListener('click', () => {
+    const id = $('proj-select').value;
+    if (!id) return;
+    writeProjects(readProjects().filter((p) => p.id !== id));
+    if (currentProjectId === id) currentProjectId = null;
+    refreshProjList();
+  });
+
+  // ---------- Slicer-Import ----------
+  $('import-btn').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async () => {
+    const file = $('import-file').files && $('import-file').files[0];
+    if (!file) return;
+    const status = $('import-status');
+    status.className = 'hint';
+    status.textContent = 'Wird gelesen …';
+    try {
+      const cls = MATERIAL_CLASSES[currentFilament.cls] || {};
+      const r = await parseSlicerFile(file, cls.density || 1.24);
+      const parts = [];
+      if (r.seconds != null) {
+        let h = Math.floor(r.seconds / 3600);
+        let m = Math.round((r.seconds % 3600) / 60);
+        if (m === 60) { h += 1; m = 0; }
+        setInput(inputs.hours, h, 0);
+        setInput(inputs.minutes, m, 0);
+        parts.push(`${h} Std. ${m} Min.`);
+      }
+      if (r.grams != null) {
+        setInput(inputs.weight, Math.round(r.grams * 10) / 10, 1);
+        parts.push(`${fmtNum(r.grams, 1)} g Filament`);
+      }
+      if (!inputs.part.value.trim()) inputs.part.value = file.name.replace(/\.(gcode\.3mf|gcode|gco|3mf)$/i, '');
+      status.className = 'hint hint-ok';
+      status.textContent = `✓ ${parts.join(' · ')} übernommen aus ${file.name}`;
+    } catch (e) {
+      status.className = 'hint hint-err';
+      status.textContent = e && e.message ? e.message : 'Import fehlgeschlagen.';
+    } finally {
+      $('import-file').value = '';
+    }
+  });
+
+  // ---------- Export-Format: PNG oder PDF ----------
+  let exportFmt = 'png';
+  $('fmt-switch').addEventListener('click', (e) => {
+    const btn = e.target.closest('.fmt-opt');
+    if (!btn) return;
+    exportFmt = btn.dataset.fmt;
+    $('fmt-switch').querySelectorAll('.fmt-opt').forEach((b) => b.classList.toggle('active', b === btn));
   });
 
   // ---------- Events ----------
@@ -684,6 +908,9 @@
   setInput(inputs.weight, DEFAULTS.weight, 0);
   setInput(inputs.hours, DEFAULTS.hours, 1);
   setInput(inputs.minutes, DEFAULTS.minutes, 0);
+  setInput(inputs.supportPct, DEFAULTS.supportPercent, 0);
+  setInput(inputs.supportPrice, DEFAULTS.supportPricePerKg);
+  setInput(inputs.failure, DEFAULTS.failurePercent, 0);
   setInput(inputs.kwhPrice, DEFAULTS.pricePerKwh);
   setInput(inputs.designMin, DEFAULTS.designMin, 0);
   setInput(inputs.sliceMin, DEFAULTS.sliceMin, 0);

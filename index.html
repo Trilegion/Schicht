@@ -47,6 +47,26 @@
     <section class="col col-inputs">
 
       <div class="card">
+        <div class="card-head"><span class="card-num">00</span><h2>Projekt</h2></div>
+        <label class="field">
+          <span>Name <em class="opt">optional</em></span>
+          <input type="text" class="text-input" id="proj-name" placeholder="z. B. Gehäuse-Serie">
+        </label>
+        <div class="proj-row">
+          <button type="button" class="btn" id="proj-save">Projekt speichern</button>
+        </div>
+        <label class="field field-gap">
+          <span>Gespeicherte Projekte</span>
+          <select id="proj-select"></select>
+        </label>
+        <div class="proj-row">
+          <button type="button" class="btn" id="proj-load">Laden</button>
+          <button type="button" class="btn btn-ghost" id="proj-delete">Löschen</button>
+        </div>
+        <p class="hint">Projekte liegen nur lokal im Browser (localStorage). Kein Backup über Browser- oder Gerätewechsel hinweg.</p>
+      </div>
+
+      <div class="card">
         <div class="card-head"><span class="card-num">01</span><h2>Auftrag</h2></div>
         <div class="grid-2">
           <label class="field">
@@ -69,6 +89,11 @@
           </label>
         </div>
         <p class="hint">Automatische Stufen: 5 Stück = 5 %, 10 = 10 %, 25 = 15 %, 50 = 20. Ein eigener Wert überschreibt die Automatik.</p>
+        <label class="field field-gap">
+          <span>Fehlquote <em class="badge-accent">Risiko-Puffer</em></span>
+          <div class="input-unit"><input type="number" id="failure" min="0" max="100" step="1"><b>%</b></div>
+        </label>
+        <p class="hint">Puffer auf Material, Strom und Verschleiß für Fehldrucke.</p>
       </div>
 
       <div class="card">
@@ -111,8 +136,14 @@
           </label>
         </div>
 
+        <div class="import-row">
+          <button type="button" class="btn" id="import-btn">Aus Slicer-Datei übernehmen</button>
+          <input type="file" id="import-file" accept=".gcode,.gco,.gcode.3mf,.3mf" hidden>
+        </div>
+        <p class="hint" id="import-status"></p>
+
         <button type="button" class="collapse-toggle" id="advanced-toggle">
-          <span class="collapse-icon">✦</span> Verschleiß anpassen <span class="collapse-chevron">▾</span>
+          <span class="collapse-icon">✦</span> Verschleiß &amp; Support anpassen <span class="collapse-chevron">▾</span>
         </button>
         <div class="collapse-body" id="advanced-body">
           <label class="field">
@@ -120,6 +151,15 @@
             <div class="input-unit"><input type="number" id="wear" min="0" step="0.01"><b>€/h</b></div>
           </label>
           <p class="hint">Abschreibung des Druckers plus Hotend-Verschleiß, je nach Drucker und Filament. Eigener Wert überschreibt den Gerätewert.</p>
+          <label class="field field-gap">
+            <span>Support-Material Anteil <em class="badge-accent">% vom Gewicht</em></span>
+            <div class="input-unit"><input type="number" id="support-pct" min="0" max="100" step="1"><b>%</b></div>
+          </label>
+          <label class="field">
+            <span>Support Preis</span>
+            <div class="input-unit"><input type="number" id="support-price" min="0" step="0.01"><b>€/kg</b></div>
+          </label>
+          <p class="hint">Support wird mit dem Filament zusammen ein- und ausgerechnet; der Preis gilt nur für das Support-Gewicht.</p>
         </div>
 
         <div class="card-foot"><span>Filamentkosten</span><b id="out-material">0,00 €</b></div>
@@ -265,6 +305,11 @@
       </div>
       <div class="modal-grid">
         <div class="modal-form">
+          <span class="field-label-plain">Format</span>
+          <div class="fmt-switch" id="fmt-switch">
+            <button type="button" class="fmt-opt active" data-fmt="png">Bild (PNG)</button>
+            <button type="button" class="fmt-opt" data-fmt="pdf">PDF</button>
+          </div>
           <label class="field"><span>Teil <em class="opt">max. 40 Zeichen</em></span><input type="text" class="text-input" id="exp-part" maxlength="40" placeholder="z. B. Getriebehäuse"></label>
           <label class="field"><span>Kunde <em class="opt">optional · max. 30</em></span><input type="text" class="text-input" id="exp-customer" maxlength="30" placeholder="Name oder Firma"></label>
           <label class="exp-toggle">
@@ -289,6 +334,8 @@
 
   <script src="js/data.js"></script>
   <script src="js/calc.js"></script>
+  <script src="js/import.js"></script>
+  <script src="js/pdf.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
