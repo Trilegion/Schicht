@@ -918,15 +918,15 @@
     });
     if (libSort === 'name') filtered = [...filtered].sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
 
-    $('lib-count').textContent = `${filtered.length} / ${list.length} Projekte`;
+    $('lib-count').textContent = `${filtered.length} / ${list.length} Aufträge`;
     const grid = $('lib-grid');
     grid.innerHTML = '';
     const empty = $('lib-empty');
     if (!filtered.length) {
       empty.hidden = false;
       empty.querySelector('p').textContent = list.length
-        ? 'Kein Projekt passt zu dieser Suche.'
-        : 'Noch keine Projekte gespeichert. Speichere deine erste Kalkulation in der Karte „Projekt".';
+        ? 'Kein Auftrag passt zu dieser Suche.'
+        : 'Noch keine Aufträge gespeichert. Speichere deine erste Kalkulation in der Karte „Auftrag".';
       return;
     }
     empty.hidden = true;

@@ -48,16 +48,16 @@
     <section class="col col-inputs">
 
       <div class="card">
-        <div class="card-head"><span class="card-num">00</span><h2>Projekt</h2></div>
+        <div class="card-head"><span class="card-num">00</span><h2>Auftrag</h2></div>
         <label class="field">
           <span>Name <em class="opt">optional</em></span>
           <input type="text" class="text-input" id="proj-name" placeholder="z. B. Gehäuse-Serie">
         </label>
         <div class="proj-row">
-          <button type="button" class="btn" id="proj-save">Projekt speichern</button>
+          <button type="button" class="btn" id="proj-save">Auftrag speichern</button>
         </div>
         <div class="proj-active" id="proj-active" hidden>Aktiv: <b id="proj-active-name"></b></div>
-        <p class="hint">Projekte liegen nur lokal im Browser (localStorage). Kein Backup über Browser- oder Gerätewechsel hinweg. Laden, Umbenennen und Löschen findest du in der <a href="#/bibliothek">Bibliothek</a>.</p>
+        <p class="hint">Aufträge liegen nur lokal im Browser (localStorage). Kein Backup über Browser- oder Gerätewechsel hinweg. Laden, Umbenennen und Löschen findest du in der <a href="#/bibliothek">Bibliothek</a>.</p>
       </div>
 
       <div class="card">
@@ -277,14 +277,14 @@
 
     </div>
 
-    <section id="view-library" class="view hidden" aria-label="Projekt-Bibliothek">
+    <section id="view-library" class="view hidden" aria-label="Auftragsbibliothek">
       <div class="card lib-head">
         <div class="lib-head-top">
-          <h2 class="lib-title">Projekt-Bibliothek</h2>
+          <h2 class="lib-title">Aufträge</h2>
           <span class="lib-count" id="lib-count"></span>
         </div>
         <div class="lib-tools">
-          <input type="text" class="text-input" id="lib-search" placeholder="Projekt, Teil oder Kunde suchen …">
+          <input type="text" class="text-input" id="lib-search" placeholder="Auftrag, Teil oder Kunde suchen …">
           <select id="lib-sort">
             <option value="new">Neueste zuerst</option>
             <option value="name">Name A–Z</option>
@@ -299,6 +299,11 @@
     </section>
 
   </main>
+
+  <footer class="site-footer">
+    <span class="footer-disclaimer">Kein offizielles Bambu Lab Produkt</span>
+    <span class="footer-meta">Schicht <span id="app-version">v1.1.0</span> · Alle Daten bleiben lokal in deinem Browser</span>
+  </footer>
 
   <footer class="foot">
     <div class="foot-left">
