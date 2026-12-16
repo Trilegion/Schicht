@@ -14,10 +14,6 @@ Kostenkalkulator für 3D-Drucke. Reine statische Web-App (HTML/CSS/JS, keine Abh
 - **Installierbar als PWA**: über die Browserfunktion „Installieren“ bzw. „Zum Startbildschirm“ als App nutzbar, startet auch offline (Service Worker)
 - **Eingaben bleiben erhalten**: Werte, Drucker, Filament, Schalter und Preismodus werden lokal gespeichert und beim nächsten Öffnen automatisch wiederhergestellt
 
-## Starten
-
-`index.html` im Browser öffnen — mehr ist nicht nötig. Deploy auf GitHub Pages läuft automatisch bei jedem Push (`.github/workflows/deploy-pages.yml`).
-
 ## Datenschutz & Sicherheit
 
 - Kein Backend, keine Cookies, keine Analysedienste, keine externen Requests
