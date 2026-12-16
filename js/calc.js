@@ -34,23 +34,6 @@ function autoDiscount(quantity, maxDiscount = Infinity, scaleCap = Infinity) {
   return Math.floor(discount * 10) / 10;
 }
 
-// Preisrundung: '0.05' = nächste 5-Cent-Stufe, '0.09' = nächster Preis mit
-// 9-Cent-Endung (Charm-Preis). Rundet nie unter die Gesamtkosten.
-function applyRounding(price, mode, totalCosts) {
-  if (!mode || !(price > 0)) return price;
-  let rounded;
-  if (mode === '0.05') {
-    rounded = Math.round(price / 0.05) * 0.05;
-    if (rounded < price && rounded < totalCosts) rounded += 0.05;
-  } else if (mode === '0.09') {
-    rounded = Math.ceil(price * 10 - 0.001) / 10 - 0.01;
-    if (rounded < price - 1e-9) rounded += 0.1;
-  } else {
-    return price;
-  }
-  return Math.round(rounded * 100) / 100;
-}
-
 // enabled: Einrechnen-Schalter (Verschleiß ist immer aktiv)
 function calculate(input) {
   const { printer, filament, enabled } = input;
@@ -125,7 +108,6 @@ function calculate(input) {
     }
     price = printBase * (1 - discountEffective / 100) + otherCosts;
   }
-  price = applyRounding(price, input.priceRounding, totalCosts);
   const priceBeforeDiscount = input.mode === 'fixed'
     ? price
     : printCosts * (1 + input.marginPercent / 100) + otherCosts;
@@ -173,6 +155,5 @@ const DEFAULTS = {
   packagingMaterial: 0,
   discountPercent: 0,
   marginPercent: 5,
-  minMarginPercent: 3,
-  priceRounding: ''
+  minMarginPercent: 3
 };

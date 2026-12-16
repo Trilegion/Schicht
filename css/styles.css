@@ -500,9 +500,6 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
   transition: background 0.15s, color 0.15s;
 }
 .plate-opt.active { background: var(--accent); color: #fff; }
-.round-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
-.round-label { font-size: 12px; font-weight: 600; color: var(--panel-dim); flex: none; }
-.round-toggle { margin-top: 0; }
 .margin-head-gap { margin-top: 14px; }
 
 /* ---------- Export-Modal ---------- */

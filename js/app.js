@@ -245,8 +245,7 @@
       marginPercent: state.marginPercent,
       minMarginPercent: state.minMarginPercent,
       mode: state.mode,
-      fixedPrice: state.fixedPrice,
-      priceRounding: state.priceRounding
+      fixedPrice: state.fixedPrice
     };
 
     // Mengenrabatt-Automatik: aus bei Festpreis oder Sammeldruck
@@ -372,20 +371,6 @@
     recalc();
   });
 
-  // ---------- Preisrundung ----------
-  $('round-toggle').addEventListener('click', (e) => {
-    const btn = e.target.closest('.plate-opt');
-    if (!btn) return;
-    state.priceRounding = btn.dataset.round;
-    $('round-toggle').querySelectorAll('.plate-opt').forEach((b) => b.classList.toggle('active', b === btn));
-    recalc();
-  });
-
-  function setRounding(mode) {
-    state.priceRounding = mode || '';
-    $('round-toggle').querySelectorAll('.plate-opt').forEach((b) => b.classList.toggle('active', b.dataset.round === state.priceRounding));
-  }
-
   // ---------- Persistenz: alle Eingaben lokal wiederherstellen ----------
   const STATE_KEY = 'schicht-state';
 
@@ -426,8 +411,7 @@
         filament: currentFilament.id,
         mode: state.mode,
         plateMode: state.plateMode === true,
-        minMargin: inputs.minMargin.value,
-        rounding: state.priceRounding
+        minMargin: inputs.minMargin.value
       }));
     } catch (e) {}
   }
@@ -448,7 +432,6 @@
       }
       if (d.mode === 'fixed' || d.mode === 'margin') state.mode = d.mode;
       if (typeof d.plateMode === 'boolean') setPlateMode(d.plateMode);
-      setRounding(d.rounding);
       opt(inputs.minMargin, d.minMargin, 0);
       const opt = (el, v, dg) => { if (v != null && v !== '') setInput(el, v, dg); };
       opt(inputs.count, d.count, 0);
@@ -807,7 +790,6 @@
       mode: state.mode,
       plateMode: state.plateMode === true,
       minMargin: inputs.minMargin.value,
-      rounding: state.priceRounding,
       margin: inputs.margin.value,
       fixedPrice: inputs.fixedPrice.value
     };
@@ -847,7 +829,6 @@
     }
     if (d.mode === 'fixed' || d.mode === 'margin') setMode(d.mode);
     if (typeof d.plateMode === 'boolean') setPlateMode(d.plateMode);
-    setRounding(d.rounding);
     setv(inputs.minMargin, d.minMargin, 0);
     recalc();
   }
@@ -971,7 +952,6 @@
     setInput(inputs.margin, DEFAULTS.marginPercent, 0);
     inputs.marginSlider.value = DEFAULTS.marginPercent;
     setInput(inputs.minMargin, DEFAULTS.minMarginPercent, 0);
-    setRounding('');
     setInput(inputs.fixedPrice, 0);
     toggles.material.checked = true;
     toggles.labor.checked = true;
