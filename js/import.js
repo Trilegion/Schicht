@@ -23,15 +23,20 @@ function sumNumbers(str) {
 }
 
 function parseGcodeText(text, density) {
+  // Tolerant: optionale Leerzeichen vor dem Doppelpunkt, Wert endet am Semikolon
+  // (Bambu/Orca schreiben "model printing time: X; total printing time: Y" in
+  // EINE Zeile — der Wert darf deshalb nicht über das Semikolon hinaus laufen)
   const timeNormalRe = /;\s*estimated printing time \(normal mode\)\s*=\s*([^;\n]+)/i;
-  const modelTimeRe = /;\s*model printing time:\s*([^;\n]+)/i;
-  const totalTimeRe = /;\s*total printing time:\s*([^;\n]+)/i;
-  const totalWeightRe = /;\s*total filament weight \[g\]\s*:\s*([^;\n]+)/i;
+  const modelTimeRe = /;\s*model printing time\s*:\s*([^;\n]+)/i;
+  const totalTimeRe = /;\s*total printing time\s*:\s*([^;\n]+)/i;
+  const totalWeightRe = /;\s*total filament weight(?:\s*\[g\])?\s*:\s*([^;\n]+)/i;
   const filamentGRe = /;\s*filament used \[g\]\s*=\s*([^;\n]+)/i;
   const curaTimeRe = /;\s*TIME:\s*(\d+)\s*$/i;
   const curaFilRe = /;\s*Filament used:\s*([\d.]+)\s*m/i;
 
-  let seconds = null, grams = null, lengthM = null;
+  // Getrennt gemerkt: die Gesamtzeit (Bambu/Orca) gewinnt immer — egal an
+  // welcher Stelle der Datei sie steht; Modell-/Normalzeit nur als Fallback.
+  let seconds = null, totalSeconds = null, grams = null, totalGrams = null, lengthM = null;
   const lines = text.split('\n');
   for (const line of lines) {
     let m;
@@ -43,16 +48,13 @@ function parseGcodeText(text, density) {
       const s = parseDurationToSeconds(m[1]);
       if (s != null) seconds = s;
     }
-    // Bambu/Orca schreiben beide Zeiten in EINE Zeile
-    // ("; model printing time: X; total printing time: Y") — die Gesamtzeit
-    // gewinnt, weil sie als letztes gesetzt wird.
     if ((m = line.match(totalTimeRe))) {
       const s = parseDurationToSeconds(m[1]);
-      if (s != null) seconds = s;
+      if (s != null) totalSeconds = s;
     }
     if ((m = line.match(totalWeightRe))) {
       const g = sumNumbers(m[1]);
-      if (g != null) grams = g;
+      if (g != null) totalGrams = g;
     }
     if ((m = line.match(filamentGRe))) {
       const g = sumNumbers(m[1]);
@@ -65,7 +67,10 @@ function parseGcodeText(text, density) {
     // Cura-Fallback: Länge in m -> Volumen in mm³ -> g (Dichte g/cm³)
     grams = lengthM * 1000 * Math.PI * Math.pow(1.75 / 2, 2) * density / 1000;
   }
-  return { seconds, grams };
+  return {
+    seconds: totalSeconds != null ? totalSeconds : seconds,
+    grams: totalGrams != null ? totalGrams : grams
+  };
 }
 
 function findEocd(bytes) {
