@@ -20,12 +20,16 @@ function getWearPerHour(printer, filament) {
   return { amortization, hotend, nozzleLifeHours: life, total: amortization + hotend };
 }
 
-function autoDiscount(quantity) {
-  if (quantity >= 50) return 20;
-  if (quantity >= 25) return 15;
-  if (quantity >= 10) return 10;
-  if (quantity >= 5) return 5;
-  return 0;
+// Mengenrabatt-Automatik: Stufen 5/10/15/20 % bei Marge ab 25 % (20 % Rabatt auf
+// Faktor 1,25 = Break-even). Darunter wird die Stufe proportional zum sicheren
+// Maximum gestaffelt, damit größere Mengen stets einen größeren Rabatt geben,
+// ohne unter die Kosten zu rutschen. maxDiscount = sicherer Maximalrabatt in %.
+function autoDiscount(quantity, maxDiscount = Infinity) {
+  const step = quantity >= 50 ? 20 : quantity >= 25 ? 15 : quantity >= 10 ? 10 : quantity >= 5 ? 5 : 0;
+  if (!step) return 0;
+  const scaled = maxDiscount === Infinity ? step : maxDiscount * (step / 20);
+  const discount = Math.min(step, scaled);
+  return Math.floor(discount * 10) / 10;
 }
 
 // enabled: Einrechnen-Schalter (Verschleiß ist immer aktiv)

@@ -202,10 +202,12 @@
   function recalc() {
     readInputs();
 
-    // Mengenrabatt-Automatik
-    if (!discountTouched) {
-      state.discountPercent = autoDiscount(state.quantity);
-      setInput(inputs.discount, state.discountPercent, 0);
+    // Mengenrabatt-Automatik (im Festpreis-Modus wirkungslos, daher aus)
+    if (!discountTouched && state.mode !== 'fixed') {
+      const m = Math.max(0, state.marginPercent);
+      const maxSafe = m > 0 ? (m / (100 + m)) * 100 : 0;
+      state.discountPercent = autoDiscount(state.quantity, maxSafe);
+      setInput(inputs.discount, state.discountPercent, 1);
     }
 
     const r = calculate({
@@ -271,9 +273,12 @@
     $('out-margin-after').textContent = r.price > 0 ? `${fmtNum(r.marginAfter, 1)} %` : '—';
     $('out-markup').textContent = r.totalCosts > 0 ? `${fmtNum(r.markup, 1)} %` : '—';
 
-    // Rabatt-Begrenzung: Preis bleibt immer über den Gesamtkosten
+    // Rabatt-Begrenzung: Preis bleibt immer über den Gesamtkosten.
+    // Hinweis nur bei manueller Eingabe über dem Limit — die Automatik schreibt
+    // direkt den sicheren Wert ins Feld.
     const capHint = $('discount-cap');
-    if (r.discountCapped) {
+    inputs.discount.disabled = state.mode === 'fixed';
+    if (r.discountCapped && discountTouched && state.mode !== 'fixed') {
       capHint.textContent = `Rabatt auf ${fmtNum(r.discountEffective, 1)} % begrenzt — der Preis bleibt damit mindestens kostendeckend.`;
       capHint.hidden = false;
     } else {

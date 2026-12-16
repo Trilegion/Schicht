@@ -315,6 +315,7 @@ body {
 .input-unit input::-webkit-outer-spin-button,
 .input-unit input::-webkit-inner-spin-button { -webkit-appearance: none; }
 .input-unit input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.input-unit input:disabled { opacity: 0.4; cursor: not-allowed; }
 .input-unit b {
   font-weight: 400;
   font-size: 12px;
