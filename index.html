@@ -29,6 +29,10 @@
         </svg>
         <span class="brand-name">Schicht</span>
       </a>
+      <nav class="view-tabs" aria-label="Ansicht">
+        <button type="button" class="view-tab active" data-view="calc">Kalkulator</button>
+        <button type="button" class="view-tab" data-view="library">Bibliothek</button>
+      </nav>
       <div class="topbar-actions">
       <button class="topbar-btn" id="reset-btn" aria-label="Alles zurücksetzen" title="Alle Werte zurücksetzen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
@@ -38,6 +42,8 @@
   </header>
 
   <main class="layout">
+
+    <div id="view-calc" class="view">
 
     <section class="col col-inputs">
 
@@ -50,15 +56,8 @@
         <div class="proj-row">
           <button type="button" class="btn" id="proj-save">Projekt speichern</button>
         </div>
-        <label class="field field-gap">
-          <span>Gespeicherte Projekte</span>
-          <select id="proj-select"></select>
-        </label>
-        <div class="proj-row">
-          <button type="button" class="btn" id="proj-load">Laden</button>
-          <button type="button" class="btn btn-ghost" id="proj-delete">Löschen</button>
-        </div>
-        <p class="hint">Projekte liegen nur lokal im Browser (localStorage). Kein Backup über Browser- oder Gerätewechsel hinweg.</p>
+        <div class="proj-active" id="proj-active" hidden>Aktiv: <b id="proj-active-name"></b></div>
+        <p class="hint">Projekte liegen nur lokal im Browser (localStorage). Kein Backup über Browser- oder Gerätewechsel hinweg. Laden, Umbenennen und Löschen findest du in der <a href="#/bibliothek">Bibliothek</a>.</p>
       </div>
 
       <div class="card">
@@ -273,6 +272,29 @@
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L6 23"/></svg> Angebot als Bild
         </button>
         <p class="offer-note">Nur Preis und Leistung. Keine internen Kosten.</p>
+      </div>
+    </section>
+
+    </div>
+
+    <section id="view-library" class="view hidden" aria-label="Projekt-Bibliothek">
+      <div class="card lib-head">
+        <div class="lib-head-top">
+          <h2 class="lib-title">Projekt-Bibliothek</h2>
+          <span class="lib-count" id="lib-count"></span>
+        </div>
+        <div class="lib-tools">
+          <input type="text" class="text-input" id="lib-search" placeholder="Projekt, Teil oder Kunde suchen …">
+          <select id="lib-sort">
+            <option value="new">Neueste zuerst</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </div>
+      </div>
+      <div class="lib-grid" id="lib-grid"></div>
+      <div class="card lib-empty" id="lib-empty" hidden>
+        <p>Noch keine passenden Projekte gespeichert.</p>
+        <button type="button" class="btn" id="lib-to-calc">Zur Kalkulation</button>
       </div>
     </section>
 

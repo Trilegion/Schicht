@@ -833,19 +833,234 @@
     recalc();
   }
 
-  function refreshProjList() {
-    const sel = $('proj-select');
-    const list = readProjects();
-    sel.innerHTML = '';
-    list.forEach((proj) => {
-      const opt = document.createElement('option');
-      opt.value = proj.id;
-      const date = new Date(proj.savedAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-      opt.textContent = `${proj.name} · ${date}`;
-      sel.appendChild(opt);
-    });
-    if (currentProjectId && list.some((p) => p.id === currentProjectId)) sel.value = currentProjectId;
+  function updateActiveBadge() {
+    const badge = $('proj-active');
+    const nameEl = $('proj-active-name');
+    const proj = currentProjectId ? readProjects().find((p) => p.id === currentProjectId) : null;
+    if (proj) {
+      nameEl.textContent = proj.name;
+      badge.hidden = false;
+    } else {
+      nameEl.textContent = '';
+      badge.hidden = true;
+    }
   }
+
+  // ---------- Ansichten: Kalkulator / Bibliothek ----------
+  const VIEW_LIB = '#/bibliothek';
+  const VIEW_CALC = '#/';
+  let libQuery = '';
+  let libSort = 'new';
+
+  function setView(view) {
+    const lib = view === 'library';
+    $('view-calc').classList.toggle('hidden', lib);
+    $('view-library').classList.toggle('hidden', !lib);
+    document.querySelectorAll('.view-tab').forEach((b) => b.classList.toggle('active', b.dataset.view === (lib ? 'library' : 'calc')));
+    if (lib) renderLibrary();
+  }
+
+  document.querySelectorAll('.view-tab').forEach((b) => {
+    b.addEventListener('click', () => {
+      setView(b.dataset.view);
+      const target = b.dataset.view === 'library' ? VIEW_LIB : VIEW_CALC;
+      if (location.hash !== target) location.hash = target;
+    });
+  });
+  window.addEventListener('hashchange', () => setView(location.hash === VIEW_LIB ? 'library' : 'calc'));
+  $('lib-to-calc').addEventListener('click', () => { setView('calc'); location.hash = VIEW_CALC; });
+  document.querySelectorAll('a[href="#/bibliothek"]').forEach((a) => {
+    a.addEventListener('click', (e) => { e.preventDefault(); setView('library'); location.hash = VIEW_LIB; });
+  });
+
+  function projectPreview(d) {
+    try {
+      const p = PRINTERS.find((x) => x.id === d.printerId) || currentPrinter;
+      const f = FILAMENTS.find((x) => x.id === d.filamentId) || currentFilament;
+      const price = d.filPrice != null && d.filPrice !== '' ? parseFloat(d.filPrice) : f.msrp;
+      const r = calculate({
+        printer: p,
+        filament: { ...f, pricePerKg: price },
+        enabled: d.toggles && typeof d.toggles === 'object'
+          ? { material: d.toggles.material !== false, energy: d.toggles.energy !== false, labor: d.toggles.labor !== false, packaging: d.toggles.packaging === true }
+          : { material: true, energy: true, labor: true, packaging: false },
+        quantity: Math.max(1, parseInt(d.count, 10) || 1),
+        plateMode: d.plateMode === true,
+        weight: parseFloat(d.weight) || 0,
+        hours: parseFloat(d.hours) || 0,
+        minutes: parseFloat(d.minutes) || 0,
+        supportPercent: parseFloat(d.supportPct) || 0,
+        supportPricePerKg: parseFloat(d.supportPrice) || 0,
+        failurePercent: parseFloat(d.failure) || 0,
+        workMin: parseFloat(d.workMin) || 0,
+        wagePerHour: parseFloat(d.wage) || 10,
+        pricePerKwh: parseFloat(d.kwhPrice) || 0.36,
+        packagingMaterial: parseFloat(d.packCost) || 0,
+        wattsOverride: parseFloat(d.watts) || 0,
+        wearOverride: d.wear != null && d.wear !== '' ? parseFloat(d.wear) : null,
+        discountPercent: parseFloat(d.discount) || 0,
+        marginPercent: parseFloat(d.margin) || 5,
+        minMarginPercent: parseFloat(d.minMargin) || 3,
+        mode: d.mode === 'fixed' ? 'fixed' : 'margin',
+        fixedPrice: parseFloat(d.fixedPrice) || 0
+      });
+      return { total: fmtEur(r.price), qty: r.quantity, unit: fmtEur(r.price / r.quantity) };
+    } catch (e) { return null; }
+  }
+
+  function renderLibrary() {
+    const list = readProjects();
+    const q = libQuery.trim().toLowerCase();
+    let filtered = list.filter((p) => {
+      if (!q) return true;
+      return [p.name, p.data && p.data.part, p.data && p.data.customer]
+        .some((v) => String(v || '').toLowerCase().includes(q));
+    });
+    if (libSort === 'name') filtered = [...filtered].sort((a, b) => String(a.name).localeCompare(String(b.name), 'de'));
+
+    $('lib-count').textContent = `${filtered.length} / ${list.length} Projekte`;
+    const grid = $('lib-grid');
+    grid.innerHTML = '';
+    const empty = $('lib-empty');
+    if (!filtered.length) {
+      empty.hidden = false;
+      empty.querySelector('p').textContent = list.length
+        ? 'Kein Projekt passt zu dieser Suche.'
+        : 'Noch keine Projekte gespeichert. Speichere deine erste Kalkulation in der Karte „Projekt".';
+      return;
+    }
+    empty.hidden = true;
+
+    filtered.forEach((proj) => {
+      const card = document.createElement('div');
+      card.className = 'card lib-card' + (proj.id === currentProjectId ? ' active-card' : '');
+
+      const head = document.createElement('div');
+      head.className = 'lib-card-head';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'lib-name';
+      nameEl.textContent = proj.name;
+      head.appendChild(nameEl);
+      if (proj.id === currentProjectId) {
+        const badge = document.createElement('span');
+        badge.className = 'badge-accent';
+        badge.textContent = 'Aktiv';
+        head.appendChild(badge);
+      }
+      card.appendChild(head);
+
+      const d = proj.data || {};
+      const metaParts = [d.customer, d.part].filter(Boolean);
+      const dateStr = new Date(proj.savedAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const meta = document.createElement('div');
+      meta.className = 'lib-meta';
+      meta.textContent = [...metaParts, dateStr].join(' · ');
+      card.appendChild(meta);
+
+      const vals = document.createElement('div');
+      vals.className = 'lib-values';
+      const prev = projectPreview(d);
+      const items = [];
+      if (prev) {
+        items.push(['Gesamt', prev.total], ['Menge', String(prev.qty)], ['je Stück', prev.unit]);
+      }
+      if (d.printerId) {
+        const pr = PRINTERS.find((x) => x.id === d.printerId);
+        if (pr) items.push([pr.name, null]);
+      }
+      items.forEach(([label, value]) => {
+        const s = document.createElement('span');
+        s.append(label + ' ');
+        if (value != null) {
+          const b = document.createElement('b');
+          b.textContent = value;
+          s.appendChild(b);
+        }
+        vals.appendChild(s);
+      });
+      card.appendChild(vals);
+
+      const actions = document.createElement('div');
+      actions.className = 'lib-actions';
+      const mkBtn = (cls, label) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = cls;
+        b.textContent = label;
+        return b;
+      };
+      const btnLoad = mkBtn('btn btn-primary lib-load', 'Laden');
+      const btnRename = mkBtn('btn lib-rename', 'Umbenennen');
+      const btnDelete = mkBtn('btn btn-danger lib-delete', 'Löschen');
+      actions.append(btnLoad, btnRename, btnDelete);
+      card.appendChild(actions);
+
+      btnLoad.addEventListener('click', () => loadProject(proj.id));
+      btnRename.addEventListener('click', () => startInlineRename(card, proj));
+      btnDelete.addEventListener('click', () => deleteProject(proj.id));
+
+      grid.appendChild(card);
+    });
+  }
+
+  function startInlineRename(card, proj) {
+    const nameEl = card.querySelector('.lib-name');
+    if (card.querySelector('.lib-name-input')) return;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'text-input lib-name-input';
+    input.maxLength = 60;
+    input.value = proj.name;
+    nameEl.replaceWith(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const commit = () => {
+      if (done) return;
+      done = true;
+      const newName = input.value.trim().slice(0, 60);
+      const list = readProjects();
+      const p = list.find((x) => x.id === proj.id);
+      if (p && newName) {
+        p.name = newName;
+        writeProjects(list);
+        if (currentProjectId === proj.id) {
+          $('proj-name').value = newName;
+          updateActiveBadge();
+        }
+      }
+      renderLibrary();
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); commit(); }
+      if (e.key === 'Escape') { done = true; renderLibrary(); }
+    });
+    input.addEventListener('blur', commit);
+  }
+
+  function deleteProject(id) {
+    let ok = true;
+    try { ok = window.confirm('Projekt wirklich löschen?'); } catch (e) {}
+    if (ok === false) return;
+    writeProjects(readProjects().filter((p) => p.id !== id));
+    if (currentProjectId === id) currentProjectId = null;
+    updateActiveBadge();
+    renderLibrary();
+  }
+
+  function loadProject(id) {
+    const proj = readProjects().find((p) => p.id === id);
+    if (!proj) return;
+    currentProjectId = proj.id;
+    $('proj-name').value = proj.name;
+    applyProjectData(proj.data);
+    updateActiveBadge();
+    setView('calc');
+    location.hash = VIEW_CALC;
+  }
+
+  $('lib-search').addEventListener('input', (e) => { libQuery = e.target.value; renderLibrary(); });
+  $('lib-sort').addEventListener('change', (e) => { libSort = e.target.value; renderLibrary(); });
 
   $('proj-save').addEventListener('click', () => {
     const name = ($('proj-name').value.trim() || inputs.part.value.trim() || 'Unbenannt').slice(0, 60);
@@ -860,24 +1075,8 @@
       list.unshift({ id: currentProjectId, name, savedAt: Date.now(), data: projectData() });
     }
     writeProjects(list.slice(0, 30));
-    refreshProjList();
-  });
-
-  $('proj-load').addEventListener('click', () => {
-    const id = $('proj-select').value;
-    const proj = readProjects().find((p) => p.id === id);
-    if (!proj) return;
-    currentProjectId = proj.id;
-    $('proj-name').value = proj.name;
-    applyProjectData(proj.data);
-  });
-
-  $('proj-delete').addEventListener('click', () => {
-    const id = $('proj-select').value;
-    if (!id) return;
-    writeProjects(readProjects().filter((p) => p.id !== id));
-    if (currentProjectId === id) currentProjectId = null;
-    refreshProjList();
+    updateActiveBadge();
+    renderLibrary();
   });
 
   // ---------- Export-Format: PNG oder PDF ----------
@@ -897,6 +1096,7 @@
     try { localStorage.removeItem('schicht-state'); } catch (e) {}
     currentProjectId = null;
     $('proj-name').value = '';
+    updateActiveBadge();
     inputs.part.value = '';
     inputs.customer.value = '';
     powerTouched = false;
@@ -991,6 +1191,8 @@
   loadState();
   applyFilamentPreset();
   setMode(state.mode, false);
+  updateActiveBadge();
+  setView(location.hash === VIEW_LIB ? 'library' : 'calc');
 
   // ---------- PWA: Service Worker ----------
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
