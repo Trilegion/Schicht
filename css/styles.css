@@ -644,8 +644,6 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 /* ---------- Projekte, Import, Format ---------- */
 .proj-row { display: flex; gap: 8px; margin-top: 12px; }
 .proj-row .btn { flex: 1; }
-.import-row { display: flex; gap: 8px; margin-top: 14px; }
-.import-row .btn { flex: 1; }
 .btn {
   background: var(--bg-inset);
   border: 1px solid var(--border-strong);

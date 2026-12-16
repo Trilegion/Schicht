@@ -880,41 +880,6 @@
     refreshProjList();
   });
 
-  // ---------- Slicer-Import ----------
-  $('import-btn').addEventListener('click', () => $('import-file').click());
-  $('import-file').addEventListener('change', async () => {
-    const file = $('import-file').files && $('import-file').files[0];
-    if (!file) return;
-    const status = $('import-status');
-    status.className = 'hint';
-    status.textContent = 'Wird gelesen …';
-    try {
-      const cls = MATERIAL_CLASSES[currentFilament.cls] || {};
-      const r = await parseSlicerFile(file, cls.density || 1.24);
-      const parts = [];
-      if (r.seconds != null) {
-        let h = Math.floor(r.seconds / 3600);
-        let m = Math.round((r.seconds % 3600) / 60);
-        if (m === 60) { h += 1; m = 0; }
-        setInput(inputs.hours, h, 0);
-        setInput(inputs.minutes, m, 0);
-        parts.push(`${h} Std. ${m} Min.`);
-      }
-      if (r.grams != null) {
-        setInput(inputs.weight, Math.round(r.grams * 10) / 10, 1);
-        parts.push(`${fmtNum(r.grams, 1)} g Filament`);
-      }
-      if (!inputs.part.value.trim()) inputs.part.value = file.name.replace(/\.(gcode\.3mf|gcode|gco|3mf)$/i, '');
-      status.className = 'hint hint-ok';
-      status.textContent = `✓ ${parts.join(' · ')} übernommen aus ${file.name}`;
-    } catch (e) {
-      status.className = 'hint hint-err';
-      status.textContent = e && e.message ? e.message : 'Import fehlgeschlagen.';
-    } finally {
-      $('import-file').value = '';
-    }
-  });
-
   // ---------- Export-Format: PNG oder PDF ----------
   let exportFmt = 'png';
   $('fmt-switch').addEventListener('click', (e) => {

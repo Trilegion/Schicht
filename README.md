@@ -9,7 +9,6 @@ Kostenkalkulator für 3D-Drucke. Reine statische Web-App (HTML/CSS/JS, keine Abh
 - **Filament-Presets**: 41 Materialien mit Richtpreis pro kg, zusätzlich eigene Preise möglich
 - **Support-Material & Fehlquote**: Support-Anteil in % vom Gewicht mit eigenem Preis; Fehlquote als Risiko-Puffer auf Material, Strom und Verschleiß
 - **Projekte**: komplette Kalkulation unter einem Namen lokal speichern, laden und löschen (max. 30 Projekte, nur im Browser)
-- **Slicer-Import**: Druckzeit und Filamentgewicht direkt aus Gcode/3MF übernehmen — komplett lokal, kein Upload
 - **Auftrag**: Menge mit automatischem Mengenrabatt (Stufen: 5/10/25/50 Stück), manuell überschreibbar
 - **Preisbildung**: Marge oder Festpreis (Zieh-Schieber), Gewinn- und Aufschlag-Anzeige
 - **Angebot exportieren**: Vorschaufenster mit Teil, Kunde und optionaler Kostenaufteilung; Download als PNG oder PDF, mit Logo

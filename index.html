@@ -8,6 +8,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#f0eee6">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◈</text></svg>">
 </head>
 <body>
@@ -139,12 +141,6 @@
           </div>
           <p class="hint" id="plate-hint" hidden>Sammeldruck: Gewicht und Druckzeit gelten für den ganzen Auftrag und werden nicht mit der Menge multipliziert. Der Slicer-Import füllt automatisch die Plattenwerte.</p>
         </div>
-
-        <div class="import-row">
-          <button type="button" class="btn" id="import-btn">Aus Slicer-Datei übernehmen</button>
-          <input type="file" id="import-file" accept=".gcode,.gco,.gcode.3mf,.3mf" hidden>
-        </div>
-        <p class="hint" id="import-status"></p>
 
         <button type="button" class="collapse-toggle" id="advanced-toggle">
           <span class="collapse-icon">✦</span> Verschleiß &amp; Support anpassen <span class="collapse-chevron">▾</span>
@@ -329,7 +325,6 @@
 
   <script src="js/data.js"></script>
   <script src="js/calc.js"></script>
-  <script src="js/import.js"></script>
   <script src="js/pdf.js"></script>
   <script src="js/app.js"></script>
 </body>
