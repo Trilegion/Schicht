@@ -1100,3 +1100,6 @@ input[type="range"]::-moz-range-thumb {
 }
 .footer-meta { font-size: 11.5px; color: var(--text-faint); font-family: var(--mono); }
 .field > span em { flex-shrink: 0; }
+.foot-right { display: flex; align-items: center; gap: 10px; }
+.foot-note { font-size: 11.5px; color: var(--text-faint); }
+@media (max-width: 760px) { .foot-right .foot-note { display: none; } }

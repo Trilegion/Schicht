@@ -836,6 +836,7 @@
   function updateActiveBadge() {
     const badge = $('proj-active');
     const nameEl = $('proj-active-name');
+    if (!badge || !nameEl) return;
     const proj = currentProjectId ? readProjects().find((p) => p.id === currentProjectId) : null;
     if (proj) {
       nameEl.textContent = proj.name;
@@ -853,9 +854,12 @@
   let libSort = 'new';
 
   function setView(view) {
+    const calcEl = $('view-calc');
+    const libEl = $('view-library');
+    if (!calcEl || !libEl) return;
     const lib = view === 'library';
-    $('view-calc').classList.toggle('hidden', lib);
-    $('view-library').classList.toggle('hidden', !lib);
+    calcEl.classList.toggle('hidden', lib);
+    libEl.classList.toggle('hidden', !lib);
     document.querySelectorAll('.view-tab').forEach((b) => b.classList.toggle('active', b.dataset.view === (lib ? 'library' : 'calc')));
     if (lib) renderLibrary();
   }
@@ -868,7 +872,7 @@
     });
   });
   window.addEventListener('hashchange', () => setView(location.hash === VIEW_LIB ? 'library' : 'calc'));
-  $('lib-to-calc').addEventListener('click', () => { setView('calc'); location.hash = VIEW_CALC; });
+  if ($('lib-to-calc')) $('lib-to-calc').addEventListener('click', () => { setView('calc'); location.hash = VIEW_CALC; });
   document.querySelectorAll('a[href="#/bibliothek"]').forEach((a) => {
     a.addEventListener('click', (e) => { e.preventDefault(); setView('library'); location.hash = VIEW_LIB; });
   });
@@ -909,6 +913,7 @@
   }
 
   function renderLibrary() {
+    if (!$('lib-grid') || !$('lib-count') || !$('lib-empty')) return;
     const list = readProjects();
     const q = libQuery.trim().toLowerCase();
     let filtered = list.filter((p) => {
@@ -1059,8 +1064,8 @@
     location.hash = VIEW_CALC;
   }
 
-  $('lib-search').addEventListener('input', (e) => { libQuery = e.target.value; renderLibrary(); });
-  $('lib-sort').addEventListener('change', (e) => { libSort = e.target.value; renderLibrary(); });
+  if ($('lib-search')) $('lib-search').addEventListener('input', (e) => { libQuery = e.target.value; renderLibrary(); });
+  if ($('lib-sort')) $('lib-sort').addEventListener('change', (e) => { libSort = e.target.value; renderLibrary(); });
 
   $('proj-save').addEventListener('click', () => {
     const name = ($('proj-name').value.trim() || inputs.part.value.trim() || 'Unbenannt').slice(0, 60);
