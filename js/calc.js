@@ -20,16 +20,35 @@ function getWearPerHour(printer, filament) {
   return { amortization, hotend, nozzleLifeHours: life, total: amortization + hotend };
 }
 
-// Mengenrabatt-Automatik: Stufen 5/10/15/20 % bei Marge ab 25 % (20 % Rabatt auf
-// Faktor 1,25 = Break-even). Darunter wird die Stufe proportional zum sicheren
-// Maximum gestaffelt, damit größere Mengen stets einen größeren Rabatt geben,
-// ohne unter die Kosten zu rutschen. maxDiscount = sicherer Maximalrabatt in %.
-function autoDiscount(quantity, maxDiscount = Infinity) {
+// Mengenrabatt-Automatik: Stufen 5/10/15/20 % bei Marge ab 25 %. Das Budget
+// (maxDiscount = Marge minus Mindestmarge, in % vom Druckpreis) wird proportional
+// auf die Stufen verteilt, damit größere Mengen stets einen größeren Rabatt geben.
+// scaleCap begrenzt den Vorschlag zusätzlich auf den finanzierten Anteil des
+// Mengenvorteils (fixe Kosten, die sich verteilen).
+function autoDiscount(quantity, maxDiscount = Infinity, scaleCap = Infinity) {
   const step = quantity >= 50 ? 20 : quantity >= 25 ? 15 : quantity >= 10 ? 10 : quantity >= 5 ? 5 : 0;
   if (!step) return 0;
-  const scaled = maxDiscount === Infinity ? step : maxDiscount * (step / 20);
-  const discount = Math.min(step, scaled);
+  if (maxDiscount === Infinity) return step;
+  let discount = Math.min(step, maxDiscount * (step / 20));
+  if (scaleCap !== Infinity) discount = Math.min(discount, scaleCap);
   return Math.floor(discount * 10) / 10;
+}
+
+// Preisrundung: '0.05' = nächste 5-Cent-Stufe, '0.09' = nächster Preis mit
+// 9-Cent-Endung (Charm-Preis). Rundet nie unter die Gesamtkosten.
+function applyRounding(price, mode, totalCosts) {
+  if (!mode || !(price > 0)) return price;
+  let rounded;
+  if (mode === '0.05') {
+    rounded = Math.round(price / 0.05) * 0.05;
+    if (rounded < price && rounded < totalCosts) rounded += 0.05;
+  } else if (mode === '0.09') {
+    rounded = Math.ceil(price * 10 - 0.001) / 10 - 0.01;
+    if (rounded < price - 1e-9) rounded += 0.1;
+  } else {
+    return price;
+  }
+  return Math.round(rounded * 100) / 100;
 }
 
 // enabled: Einrechnen-Schalter (Verschleiß ist immer aktiv)
@@ -85,24 +104,31 @@ function calculate(input) {
   costs.riskCost = riskBase * (input.failurePercent || 0) / 100;
   const totalCosts = costs.materialCost + costs.supportCost + costs.energyCost + costs.wearCost + costs.riskCost + costs.laborCost + costs.packagingCost;
 
-  // Preis: Marge vor Rabatt, dann Mengenrabatt — oder Festpreis.
-  // Der Rabatt wird so begrenzt, dass der Preis nie unter die Gesamtkosten fällt.
+  // Rabatt nur auf die Druckkosten (Material, Support, Strom, Verschleiß,
+  // Fehlquote) — Arbeit und Verpackung bleiben immer voll berechnet
+  const printCosts = costs.materialCost + costs.supportCost + costs.energyCost + costs.wearCost + costs.riskCost;
+  const otherCosts = costs.laborCost + costs.packagingCost;
+
+  // Preis: Marge vor Rabatt (nur auf Druckkosten), dann Mengenrabatt — oder Festpreis.
+  // Der Rabatt wird so begrenzt, dass die Mindestmarge erhalten bleibt.
   const discountPercent = Math.min(100, Math.max(0, input.discountPercent));
   let price;
   let discountEffective = discountPercent;
   if (input.mode === 'fixed') {
     price = Math.max(0, (input.fixedPrice || 0)) * quantity;
   } else {
-    const base = totalCosts * (1 + input.marginPercent / 100);
-    if (totalCosts > 0) {
-      const maxDiscount = (1 - totalCosts / base) * 100;
+    const printBase = printCosts * (1 + input.marginPercent / 100);
+    if (printCosts > 0) {
+      const minMargin = Math.max(0, input.minMarginPercent || 0);
+      const maxDiscount = (input.marginPercent - minMargin) / (100 + input.marginPercent) * 100;
       discountEffective = Math.min(discountPercent, Math.max(0, maxDiscount));
     }
-    price = base * (1 - discountEffective / 100);
+    price = printBase * (1 - discountEffective / 100) + otherCosts;
   }
+  price = applyRounding(price, input.priceRounding, totalCosts);
   const priceBeforeDiscount = input.mode === 'fixed'
     ? price
-    : totalCosts * (1 + input.marginPercent / 100);
+    : printCosts * (1 + input.marginPercent / 100) + otherCosts;
 
   const profit = price - totalCosts;
   const marginAfter = price > 0 ? (profit / price) * 100 : 0;
@@ -114,6 +140,8 @@ function calculate(input) {
     totalHours,
     kwh,
     costs,
+    printCosts,
+    otherCosts,
     totalCosts,
     price,
     priceBeforeDiscount,
@@ -144,5 +172,7 @@ const DEFAULTS = {
   wagePerHour: 10,
   packagingMaterial: 0,
   discountPercent: 0,
-  marginPercent: 5
+  marginPercent: 5,
+  minMarginPercent: 3,
+  priceRounding: ''
 };

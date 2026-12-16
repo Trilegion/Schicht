@@ -81,7 +81,8 @@
             <div class="input-unit"><input type="number" id="discount" min="0" max="100" step="1"><b>%</b></div>
           </label>
         </div>
-        <p class="hint">Automatische Stufen: 5 Stück = 5 %, 10 = 10 %, 25 = 15 %, 50 = 20. Die Automatik staffelt den Rabatt so, dass der Preis nie unter die Kosten fällt. Ein eigener Wert überschreibt die Automatik.</p>
+        <p class="hint">Automatische Vorschläge ab 5 Stück (5/10/15/20 %) — finanziert aus dem Mengenvorteil (Arbeit &amp; Verpackung verteilen sich) und begrenzt durch deine Mindestmarge. Ein eigener Wert überschreibt die Automatik.</p>
+        <p class="hint hint-err" id="discount-auto" hidden></p>
         <p class="hint hint-warn" id="discount-cap" hidden></p>
         <label class="field field-gap">
           <span>Fehlquote <em class="badge-accent">Risiko-Puffer</em></span>
@@ -245,11 +246,26 @@
             <span class="margin-badge"><input type="number" id="margin" min="0" max="100" step="1"> %</span>
           </div>
           <input type="range" id="margin-slider" min="0" max="100" step="1">
+          <div class="margin-head margin-head-gap">
+            <span>Mindestmarge nach Rabatt</span>
+            <span class="margin-badge"><input type="number" id="min-margin" min="0" max="100" step="1"> %</span>
+          </div>
+          <p class="hint">Der Mengenrabatt wird automatisch so begrenzt, dass diese Marge immer erhalten bleibt — du machst also nie Minus.</p>
         </div>
 
         <div class="margin-block hidden" id="fixed-block">
           <div class="margin-head"><span>Festpreis je Stück</span></div>
           <div class="input-unit input-plain"><input type="number" id="fixed-price" min="0" step="0.01"><b>€</b></div>
+          <p class="hint hint-err" id="fixed-warn" hidden></p>
+        </div>
+
+        <div class="round-row">
+          <span class="round-label">Rundung</span>
+          <div class="plate-toggle round-toggle" id="round-toggle">
+            <button type="button" class="plate-opt active" data-round="">aus</button>
+            <button type="button" class="plate-opt" data-round="0.05">5 Cent</button>
+            <button type="button" class="plate-opt" data-round="0.09">…9 Cent</button>
+          </div>
         </div>
 
         <div class="stats">

@@ -106,6 +106,7 @@
     customer: $('customer'),
     count: $('count'),
     discount: $('discount'),
+    minMargin: $('min-margin'),
     filPrice: $('fil-price'),
     weight: $('weight'),
     hours: $('hours'),
@@ -137,6 +138,7 @@
   let wearTouched = false;
   let priceTouched = false;
   let discountTouched = false;
+  let autoOverridden = null;
 
   function setInput(el, value, digits = 2) {
     // type=number akzeptiert nur Punkt-Dezimalwerte — Kommas würden still verworfen
@@ -162,6 +164,7 @@
     state.packagingMaterial = num(inputs.packCost, state.packagingMaterial);
     state.discountPercent = num(inputs.discount, state.discountPercent);
     state.marginPercent = num(inputs.margin, state.marginPercent);
+    state.minMarginPercent = num(inputs.minMargin, state.minMarginPercent);
     state.fixedPrice = num(inputs.fixedPrice, 0);
   }
 
@@ -197,18 +200,25 @@
     { key: 'packagingCost', label: 'Verpackungsmaterial', color: '#8a8a92' }
   ];
 
+  // Skaleneffekt: fixe Kosten (Arbeit, Verpackung) verteilen sich auf mehr
+  // Stücke. Der Vorschlag gibt höchstens die Hälfte dieses Vorteils als
+  // Rabatt weiter — in % der Druckkosten-Grundlage.
+  function scaleDiscountPct(input) {
+    const q = input.quantity;
+    if (q <= 1) return Infinity;
+    const c1 = calculate({ ...input, quantity: 1, discountPercent: 0 });
+    const cq = calculate({ ...input, discountPercent: 0 });
+    const fixed = cq.otherCosts;
+    const perUnit = cq.printCosts / cq.quantity;
+    if (fixed <= 0 || perUnit <= 0) return Infinity;
+    const m = Math.max(0, input.marginPercent) / 100;
+    return 0.5 * fixed * (1 - 1 / q) / (perUnit * (1 + m)) * 100;
+  }
+
   function recalc() {
     readInputs();
 
-    // Mengenrabatt-Automatik (im Festpreis-Modus wirkungslos, daher aus)
-    if (!discountTouched && state.mode !== 'fixed') {
-      const m = Math.max(0, state.marginPercent);
-      const maxSafe = m > 0 ? (m / (100 + m)) * 100 : 0;
-      state.discountPercent = autoDiscount(state.quantity, maxSafe);
-      setInput(inputs.discount, state.discountPercent, 1);
-    }
-
-    const r = calculate({
+    const input = {
       printer: currentPrinter,
       filament: { ...currentFilament, pricePerKg: num(inputs.filPrice, currentFilament.msrp) },
       enabled: {
@@ -233,9 +243,29 @@
       wearOverride: num(inputs.wear, -1) >= 0 ? num(inputs.wear, -1) : null,
       discountPercent: state.discountPercent,
       marginPercent: state.marginPercent,
+      minMarginPercent: state.minMarginPercent,
       mode: state.mode,
-      fixedPrice: state.fixedPrice
-    });
+      fixedPrice: state.fixedPrice,
+      priceRounding: state.priceRounding
+    };
+
+    // Mengenrabatt-Automatik: aus bei Festpreis oder Sammeldruck
+    let autoApplied = null;
+    if (!discountTouched && state.mode !== 'fixed' && !input.plateMode) {
+      const m = Math.max(0, state.marginPercent);
+      const mm = Math.max(0, state.minMarginPercent);
+      const maxRabatt = m - mm > 0 ? ((m - mm) / (100 + m)) * 100 : 0;
+      let suggestion = 0;
+      if (maxRabatt > 0) {
+        const scalePct = scaleDiscountPct(input);
+        suggestion = autoDiscount(input.quantity, maxRabatt, scalePct);
+      }
+      state.discountPercent = suggestion;
+      setInput(inputs.discount, suggestion, 1);
+      autoApplied = suggestion;
+    }
+    input.discountPercent = state.discountPercent;
+    const r = calculate(input);
 
     // Karte-Fußzeilen
     $('out-material').textContent = toggles.material.checked ? fmtEur(r.costs.materialCost + r.costs.supportCost) : '—';
@@ -270,16 +300,34 @@
     $('out-margin-after').textContent = r.price > 0 ? `${fmtNum(r.marginAfter, 1)} %` : '—';
     $('out-markup').textContent = r.totalCosts > 0 ? `${fmtNum(r.markup, 1)} %` : '—';
 
-    // Rabatt-Begrenzung: Preis bleibt immer über den Gesamtkosten.
+    // Rabatt-Begrenzung: die Mindestmarge bleibt immer erhalten.
     // Hinweis nur bei manueller Eingabe über dem Limit — die Automatik schreibt
     // direkt den sicheren Wert ins Feld.
     const capHint = $('discount-cap');
     inputs.discount.disabled = state.mode === 'fixed';
     if (r.discountCapped && discountTouched && state.mode !== 'fixed') {
-      capHint.textContent = `Rabatt auf ${fmtNum(r.discountEffective, 1)} % begrenzt — der Preis bleibt damit mindestens kostendeckend.`;
+      capHint.textContent = `Rabatt auf ${fmtNum(r.discountEffective, 1)} % begrenzt — deine Mindestmarge von ${fmtNum(state.minMarginPercent, 0)} % bleibt erhalten.`;
       capHint.hidden = false;
     } else {
       capHint.hidden = true;
+    }
+
+    // Automatik-Hinweis: Automatik hat einen manuellen Rabatt ersetzt
+    const autoHint = $('discount-auto');
+    if (autoOverridden != null && autoApplied != null && parseFloat(String(autoOverridden).replace(',', '.')) !== autoApplied) {
+      autoHint.textContent = `Die Automatik hat deinen Rabatt (${autoOverridden} %) für ${r.quantity} Stück auf ${fmtNum(autoApplied, 1)} % angepasst.`;
+      autoHint.hidden = false;
+    } else {
+      autoHint.hidden = true;
+    }
+
+    // Festpreis-Warnung: Preis unter den Kosten
+    const fixedWarn = $('fixed-warn');
+    if (state.mode === 'fixed' && r.totalCosts > 0 && r.price < r.totalCosts - 0.005) {
+      fixedWarn.textContent = `Festpreis liegt ${fmtEur(r.totalCosts - r.price)} unter den Kosten — damit machst du Verlust.`;
+      fixedWarn.hidden = false;
+    } else {
+      fixedWarn.hidden = true;
     }
 
     saveState();
@@ -324,6 +372,20 @@
     recalc();
   });
 
+  // ---------- Preisrundung ----------
+  $('round-toggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('.plate-opt');
+    if (!btn) return;
+    state.priceRounding = btn.dataset.round;
+    $('round-toggle').querySelectorAll('.plate-opt').forEach((b) => b.classList.toggle('active', b === btn));
+    recalc();
+  });
+
+  function setRounding(mode) {
+    state.priceRounding = mode || '';
+    $('round-toggle').querySelectorAll('.plate-opt').forEach((b) => b.classList.toggle('active', b.dataset.round === state.priceRounding));
+  }
+
   // ---------- Persistenz: alle Eingaben lokal wiederherstellen ----------
   const STATE_KEY = 'schicht-state';
 
@@ -363,7 +425,9 @@
         printer: currentPrinter.id,
         filament: currentFilament.id,
         mode: state.mode,
-        plateMode: state.plateMode === true
+        plateMode: state.plateMode === true,
+        minMargin: inputs.minMargin.value,
+        rounding: state.priceRounding
       }));
     } catch (e) {}
   }
@@ -384,6 +448,8 @@
       }
       if (d.mode === 'fixed' || d.mode === 'margin') state.mode = d.mode;
       if (typeof d.plateMode === 'boolean') setPlateMode(d.plateMode);
+      setRounding(d.rounding);
+      opt(inputs.minMargin, d.minMargin, 0);
       const opt = (el, v, dg) => { if (v != null && v !== '') setInput(el, v, dg); };
       opt(inputs.count, d.count, 0);
       opt(inputs.discount, d.discount, 0);
@@ -740,6 +806,8 @@
       },
       mode: state.mode,
       plateMode: state.plateMode === true,
+      minMargin: inputs.minMargin.value,
+      rounding: state.priceRounding,
       margin: inputs.margin.value,
       fixedPrice: inputs.fixedPrice.value
     };
@@ -779,6 +847,8 @@
     }
     if (d.mode === 'fixed' || d.mode === 'margin') setMode(d.mode);
     if (typeof d.plateMode === 'boolean') setPlateMode(d.plateMode);
+    setRounding(d.rounding);
+    setv(inputs.minMargin, d.minMargin, 0);
     recalc();
   }
 
@@ -900,6 +970,8 @@
     setInput(inputs.packCost, DEFAULTS.packagingMaterial);
     setInput(inputs.margin, DEFAULTS.marginPercent, 0);
     inputs.marginSlider.value = DEFAULTS.marginPercent;
+    setInput(inputs.minMargin, DEFAULTS.minMarginPercent, 0);
+    setRounding('');
     setInput(inputs.fixedPrice, 0);
     toggles.material.checked = true;
     toggles.labor.checked = true;
@@ -924,8 +996,16 @@
   inputs.watts.addEventListener('input', () => { powerTouched = true; recalc(); });
   inputs.wear.addEventListener('input', () => { wearTouched = true; recalc(); });
   inputs.filPrice.addEventListener('input', () => { priceTouched = true; recalc(); });
-  inputs.count.addEventListener('input', () => { discountTouched = false; recalc(); });
-  inputs.discount.addEventListener('input', () => { discountTouched = true; recalc(); });
+  inputs.count.addEventListener('input', () => {
+    if (discountTouched) autoOverridden = inputs.discount.value;
+    discountTouched = false;
+    recalc();
+  });
+  inputs.discount.addEventListener('input', () => {
+    discountTouched = true;
+    autoOverridden = null;
+    recalc();
+  });
 
   // Gerüstwerte auf-/zuklappen
   $('advanced-toggle').addEventListener('click', () => {
@@ -959,6 +1039,7 @@
   setInput(inputs.packCost, DEFAULTS.packagingMaterial);
   setInput(inputs.margin, DEFAULTS.marginPercent, 0);
   inputs.marginSlider.value = DEFAULTS.marginPercent;
+  setInput(inputs.minMargin, DEFAULTS.minMarginPercent, 0);
   setInput(inputs.discount, DEFAULTS.discountPercent, 0);
 
   filSearch.value = currentFilament.name;
