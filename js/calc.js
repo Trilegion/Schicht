@@ -73,13 +73,20 @@ function calculate(input) {
   costs.riskCost = riskBase * (input.failurePercent || 0) / 100;
   const totalCosts = costs.materialCost + costs.supportCost + costs.energyCost + costs.wearCost + costs.riskCost + costs.laborCost + costs.packagingCost;
 
-  // Preis: Marge vor Rabatt, dann Mengenrabatt — oder Festpreis
+  // Preis: Marge vor Rabatt, dann Mengenrabatt — oder Festpreis.
+  // Der Rabatt wird so begrenzt, dass der Preis nie unter die Gesamtkosten fällt.
   const discountPercent = Math.min(100, Math.max(0, input.discountPercent));
   let price;
+  let discountEffective = discountPercent;
   if (input.mode === 'fixed') {
-    price = (input.fixedPrice || 0) * quantity;
+    price = Math.max(0, (input.fixedPrice || 0)) * quantity;
   } else {
-    price = totalCosts * (1 + input.marginPercent / 100) * (1 - discountPercent / 100);
+    const base = totalCosts * (1 + input.marginPercent / 100);
+    if (totalCosts > 0) {
+      const maxDiscount = (1 - totalCosts / base) * 100;
+      discountEffective = Math.min(discountPercent, Math.max(0, maxDiscount));
+    }
+    price = base * (1 - discountEffective / 100);
   }
   const priceBeforeDiscount = input.mode === 'fixed'
     ? price
@@ -105,7 +112,9 @@ function calculate(input) {
     wearPerHour,
     wearAuto,
     quantity,
-    discountPercent
+    discountPercent,
+    discountEffective,
+    discountCapped: discountEffective < discountPercent
   };
 }
 

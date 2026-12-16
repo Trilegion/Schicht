@@ -654,6 +654,7 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
 .hint-ok { color: var(--pos); }
 .hint-err { color: var(--neg); }
+.hint-warn { color: var(--accent-strong); }
 .field-label-plain {
   display: block;
   font-size: 11px;

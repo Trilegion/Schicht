@@ -271,6 +271,15 @@
     $('out-margin-after').textContent = r.price > 0 ? `${fmtNum(r.marginAfter, 1)} %` : '—';
     $('out-markup').textContent = r.totalCosts > 0 ? `${fmtNum(r.markup, 1)} %` : '—';
 
+    // Rabatt-Begrenzung: Preis bleibt immer über den Gesamtkosten
+    const capHint = $('discount-cap');
+    if (r.discountCapped) {
+      capHint.textContent = `Rabatt auf ${fmtNum(r.discountEffective, 1)} % begrenzt — der Preis bleibt damit mindestens kostendeckend.`;
+      capHint.hidden = false;
+    } else {
+      capHint.hidden = true;
+    }
+
     saveState();
 
     // Kostenaufteilung — Strom und Verschleiß zusammen
