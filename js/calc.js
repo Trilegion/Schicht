@@ -40,6 +40,10 @@ function calculate(input) {
   const pricePerKg = filament.pricePerKg != null ? filament.pricePerKg : filament.msrp;
   const materialCost = (input.weight / 1000) * pricePerKg * quantity;
 
+  // Support-Material: Anteil des Modellgewichts, eigener Preis je kg
+  const supportPricePerKg = input.supportPricePerKg || 0;
+  const supportCost = (input.weight * (input.supportPercent || 0) / 100 / 1000) * supportPricePerKg * quantity;
+
   // Strom
   const watts = input.wattsOverride != null && input.wattsOverride > 0 ? input.wattsOverride : getPrinterPower(printer, filament);
   const kwh = (watts / 1000) * totalHours;
@@ -57,14 +61,21 @@ function calculate(input) {
   // Verpackungsmaterial: einmal pro Auftrag
   const packagingCost = input.packagingMaterial;
 
+  // Fehlquote: Risiko-Puffer auf materialabhängige Kosten (Material, Support, Strom, Verschleiß)
+  const failureFactor = Math.min(100, Math.max(0, input.failurePercent || 0)) / 100;
+  const riskCost = (materialCost + supportCost + energyCost + wearCost) * failureFactor;
+
   const costs = {
     materialCost: enabled.material ? materialCost : 0,
+    supportCost: enabled.material ? supportCost : 0,
     energyCost: enabled.energy ? energyCost : 0,
     wearCost,
     laborCost: enabled.labor ? laborCost : 0,
-    packagingCost: enabled.packaging ? packagingCost : 0
+    packagingCost: enabled.packaging ? packagingCost : 0,
+    riskCost
   };
-  const totalCosts = costs.materialCost + costs.energyCost + costs.wearCost + costs.laborCost + costs.packagingCost;
+  const totalCosts = costs.materialCost + costs.supportCost + costs.energyCost + costs.wearCost
+    + costs.laborCost + costs.packagingCost + costs.riskCost;
 
   // Preis: Marge vor Rabatt, dann Mengenrabatt — oder Festpreis
   const discountPercent = Math.min(100, Math.max(0, input.discountPercent));
@@ -107,6 +118,9 @@ const DEFAULTS = {
   weight: 0,
   hours: 0,
   minutes: 0,
+  supportPercent: 0,
+  supportPricePerKg: 0,
+  failurePercent: 0,
   pricePerKwh: 0.36,
   designMin: 0,
   sliceMin: 0,

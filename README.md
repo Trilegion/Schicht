@@ -4,12 +4,15 @@ Kostenkalkulator für 3D-Drucke. Reine statische Web-App (HTML/CSS/JS, keine Abh
 
 ## Features
 
+- **Projekte speichern/laden**: benannte Kalkulationen lokal im Browser (localStorage), wieder aufrufbar
 - **Kostenblöcke mit Schaltern**: Strom, Material, Arbeitszeit (Vor-/Nacharbeit), Verpackung und Verschleiß lassen sich einzeln ein- und ausschalten
+- **Support-Material & Fehlquote**: Support-Anteil (vom Modellgewicht) mit eigenem Preis je kg, plus einstellbarer Risiko-Puffer für Fehldrucke
+- **Slicer-Import**: Gcode oder geslichte 3MF lokal einlesen — Druckzeit und Filamentgewicht werden übernommen (PrusaSlicer, Bambu Studio/Orca, Cura), alles bleibt auf dem Gerät
 - **Drucker-Presets**: 16 Geräte mit Leistungsaufnahme je Materialklasse (PLA/PETG/ABS/PC) und Verschleiß-Preset in €/h (Abschreibung + Hotend-Verschleiß, abhängig von Düsentyp und Material-Abrasivität) — alle Werte frei anpassbar
 - **Filament-Presets**: 41 Materialien mit Richtpreis pro kg, zusätzlich eigene Preise möglich
 - **Auftrag**: Menge mit automatischem Mengenrabatt (Stufen: 5/10/25/50 Stück), manuell überschreibbar
 - **Preisbildung**: Marge oder Festpreis (Zieh-Schieber), Gewinn- und Aufschlag-Anzeige
-- **Angebot als Bild**: Vorschaufenster mit Teil, Kunde und optionaler Kostenaufteilung, Export als PNG mit Logo
+- **Angebot als Bild oder PDF**: Vorschaufenster mit Teil, Kunde und optionaler Kostenaufteilung, Export als PNG mit Logo oder als PDF
 - **Dark & Light Mode** (persistiert, folgt initial der Systemeinstellung)
 
 ## Starten
