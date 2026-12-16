@@ -23,10 +23,11 @@ function sumNumbers(str) {
 }
 
 function parseGcodeText(text, density) {
-  const timeNormalRe = /;\s*estimated printing time \(normal mode\)\s*=\s*(.+)/i;
-  const modelTimeRe = /;\s*model printing time:\s*(.+)/i;
-  const totalWeightRe = /;\s*total filament weight \[g\]\s*:\s*(.+)/i;
-  const filamentGRe = /;\s*filament used \[g\]\s*=\s*(.+)/i;
+  const timeNormalRe = /;\s*estimated printing time \(normal mode\)\s*=\s*([^;\n]+)/i;
+  const modelTimeRe = /;\s*model printing time:\s*([^;\n]+)/i;
+  const totalTimeRe = /;\s*total printing time:\s*([^;\n]+)/i;
+  const totalWeightRe = /;\s*total filament weight \[g\]\s*:\s*([^;\n]+)/i;
+  const filamentGRe = /;\s*filament used \[g\]\s*=\s*([^;\n]+)/i;
   const curaTimeRe = /;\s*TIME:\s*(\d+)\s*$/i;
   const curaFilRe = /;\s*Filament used:\s*([\d.]+)\s*m/i;
 
@@ -39,6 +40,13 @@ function parseGcodeText(text, density) {
       if (s != null) seconds = s;
     }
     if ((m = line.match(modelTimeRe))) {
+      const s = parseDurationToSeconds(m[1]);
+      if (s != null) seconds = s;
+    }
+    // Bambu/Orca schreiben beide Zeiten in EINE Zeile
+    // ("; model printing time: X; total printing time: Y") — die Gesamtzeit
+    // gewinnt, weil sie als letztes gesetzt wird.
+    if ((m = line.match(totalTimeRe))) {
       const s = parseDurationToSeconds(m[1]);
       if (s != null) seconds = s;
     }
