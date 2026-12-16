@@ -36,16 +36,23 @@ function autoDiscount(quantity, maxDiscount = Infinity) {
 function calculate(input) {
   const { printer, filament, enabled } = input;
   const quantity = Math.max(1, input.quantity);
+  // Sammeldruck: Gewicht & Druckzeit gelten für die gesamte Menge (eine Platte
+  // bzw. ein Auftrag), werden also nicht mit der Menge multipliziert.
+  const plateMode = input.plateMode === true;
 
   const hoursPerUnit = input.hours + input.minutes / 60;
-  const totalHours = hoursPerUnit * quantity;
+  const totalHours = plateMode ? hoursPerUnit : hoursPerUnit * quantity;
 
   // Material
   const pricePerKg = filament.pricePerKg != null ? filament.pricePerKg : filament.msrp;
-  const materialCost = (input.weight / 1000) * pricePerKg * quantity;
+  const materialCost = plateMode
+    ? (input.weight / 1000) * pricePerKg
+    : (input.weight / 1000) * pricePerKg * quantity;
 
   // Support-Material: Anteil in % vom Modellgewicht, eigener Preis pro kg
-  const supportCost = (input.weight * (input.supportPercent || 0) / 100 / 1000) * (input.supportPricePerKg || 0) * quantity;
+  const supportCost = plateMode
+    ? (input.weight * (input.supportPercent || 0) / 100 / 1000) * (input.supportPricePerKg || 0)
+    : (input.weight * (input.supportPercent || 0) / 100 / 1000) * (input.supportPricePerKg || 0) * quantity;
 
   // Strom
   const watts = input.wattsOverride != null && input.wattsOverride > 0 ? input.wattsOverride : getPrinterPower(printer, filament);
@@ -130,6 +137,7 @@ const DEFAULTS = {
   supportPercent: 0,
   supportPricePerKg: 0,
   failurePercent: 0,
+  plateMode: false,
   pricePerKwh: 0.36,
   designMin: 0,
   workMin: 0,

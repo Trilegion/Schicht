@@ -478,6 +478,29 @@ select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-s
 [data-theme="light"] .mode-switch[data-mode="margin"] .mode-opt:first-of-type,
 [data-theme="light"] .mode-switch[data-mode="fixed"] .mode-opt:last-of-type { color: #fff; }
 
+/* ---------- Sammeldruck-Umschalter ---------- */
+.plate-toggle {
+  display: flex;
+  background: rgba(28, 27, 25, 0.06);
+  border-radius: 10px;
+  padding: 3px;
+  margin-top: 8px;
+}
+.plate-opt {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--panel-dim);
+  padding: 7px 0;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.plate-opt.active { background: var(--accent); color: #fff; }
+
 /* ---------- Export-Modal ---------- */
 .modal-overlay {
   position: fixed;

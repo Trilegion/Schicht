@@ -220,6 +220,7 @@
         packaging: toggles.packaging.checked
       },
       quantity: state.quantity,
+      plateMode: state.plateMode === true,
       weight: state.weight,
       hours: state.hours,
       minutes: state.minutes,
@@ -309,6 +310,24 @@
     });
   }
 
+  // ---------- Sammeldruck: Gewicht & Zeit gelten für die gesamte Menge ----------
+  function setPlateMode(order) {
+    state.plateMode = order;
+    $('plate-toggle').querySelectorAll('.plate-opt').forEach((b) => {
+      b.classList.toggle('active', (b.dataset.plate === 'order') === order);
+    });
+    $('plate-hint').hidden = !order;
+    $('weight-label').textContent = order ? 'Gewicht (gesamt)' : 'Gewicht';
+    $('hours-label').textContent = order ? 'Druckzeit gesamt' : 'Druckzeit';
+  }
+
+  $('plate-toggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('.plate-opt');
+    if (!btn) return;
+    setPlateMode(btn.dataset.plate === 'order');
+    recalc();
+  });
+
   // ---------- Persistenz: alle Eingaben lokal wiederherstellen ----------
   const STATE_KEY = 'schicht-state';
 
@@ -348,7 +367,8 @@
         },
         printer: currentPrinter.id,
         filament: currentFilament.id,
-        mode: state.mode
+        mode: state.mode,
+        plateMode: state.plateMode === true
       }));
     } catch (e) {}
   }
@@ -368,6 +388,7 @@
         if (f) currentFilament = f;
       }
       if (d.mode === 'fixed' || d.mode === 'margin') state.mode = d.mode;
+      if (typeof d.plateMode === 'boolean') setPlateMode(d.plateMode);
       const opt = (el, v, dg) => { if (v != null && v !== '') setInput(el, v, dg); };
       opt(inputs.count, d.count, 0);
       opt(inputs.discount, d.discount, 0);
@@ -725,6 +746,7 @@
         packaging: toggles.packaging.checked
       },
       mode: state.mode,
+      plateMode: state.plateMode === true,
       margin: inputs.margin.value,
       fixedPrice: inputs.fixedPrice.value
     };
@@ -764,6 +786,7 @@
       });
     }
     if (d.mode === 'fixed' || d.mode === 'margin') setMode(d.mode);
+    if (typeof d.plateMode === 'boolean') setPlateMode(d.plateMode);
     recalc();
   }
 
@@ -895,6 +918,7 @@
     printerSel.value = currentPrinter.id;
     currentFilament = FILAMENTS[0];
     filSearch.value = currentFilament.name;
+    setPlateMode(false);
     setMode('margin');
     applyFilamentPreset();
   });
