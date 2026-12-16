@@ -13,7 +13,6 @@ Kostenkalkulator für 3D-Drucke. Reine statische Web-App (HTML/CSS/JS, keine Abh
 - **Auftrag**: Menge mit automatischem Mengenrabatt (Stufen: 5/10/25/50 Stück), manuell überschreibbar
 - **Preisbildung**: Marge oder Festpreis (Zieh-Schieber), Gewinn- und Aufschlag-Anzeige
 - **Angebot exportieren**: Vorschaufenster mit Teil, Kunde und optionaler Kostenaufteilung; Download als PNG oder PDF, mit Logo
-- **Dark & Light Mode** (persistiert, folgt initial der Systemeinstellung)
 - **Installierbar als PWA**: über die Browserfunktion „Installieren“ bzw. „Zum Startbildschirm“ als App nutzbar, startet auch offline (Service Worker)
 - **Eingaben bleiben erhalten**: Werte, Drucker, Filament, Schalter und Preismodus werden lokal gespeichert und beim nächsten Öffnen automatisch wiederhergestellt
 

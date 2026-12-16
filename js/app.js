@@ -11,21 +11,6 @@
     return v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
 
-  // ---------- Theme ----------
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  function updateThemeColor() {
-    if (!metaTheme) return;
-    metaTheme.setAttribute('content', document.documentElement.getAttribute('data-theme') === 'dark' ? '#0a0a0b' : '#f0eee6');
-  }
-  updateThemeColor();
-  $('theme-toggle').addEventListener('click', () => {
-    const root = document.documentElement;
-    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    try { localStorage.setItem('schicht-theme', next); } catch (e) {}
-    updateThemeColor();
-  });
-
   // ---------- Drucker-Select ----------
   const printerSel = $('printer-select');
   printerSel.innerHTML = '';
