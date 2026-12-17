@@ -1130,3 +1130,5 @@ input[type="range"]::-moz-range-thumb {
   padding: 8px 30px 8px 10px;
   border-radius: 9px;
 }
+.logo { border-radius: 7px; }
+.logo.small { border-radius: 5px; }
