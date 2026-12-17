@@ -976,7 +976,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* ---------- Ansichten: Kalkulator / Bibliothek ---------- */
-.view.hidden { display: none; }
+.view.hidden, #view-calc.hidden, #view-library.hidden { display: none !important; }
 .view-tabs {
   display: flex;
   background: rgba(28, 27, 25, 0.06);

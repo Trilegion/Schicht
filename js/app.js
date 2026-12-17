@@ -862,6 +862,7 @@
     libEl.classList.toggle('hidden', !lib);
     document.querySelectorAll('.view-tab').forEach((b) => b.classList.toggle('active', b.dataset.view === (lib ? 'library' : 'calc')));
     if (lib) renderLibrary();
+    window.scrollTo(0, 0);
   }
 
   document.querySelectorAll('.view-tab').forEach((b) => {
