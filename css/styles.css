@@ -1132,3 +1132,5 @@ input[type="range"]::-moz-range-thumb {
 }
 .logo { border-radius: 7px; }
 .logo.small { border-radius: 5px; }
+.lib-title { display: flex; align-items: center; gap: 9px; }
+.lib-logo { border-radius: 6px; flex: none; }

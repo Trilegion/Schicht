@@ -1,5 +1,5 @@
 // Service Worker: Network-First mit Cache-Fallback (Offline startbar)
-const CACHE = 'schicht-v10';
+const CACHE = 'schicht-v11';
 const ASSETS = [
   './',
   './index.html',
