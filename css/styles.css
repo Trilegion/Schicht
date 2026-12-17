@@ -1103,3 +1103,30 @@ input[type="range"]::-moz-range-thumb {
 .foot-right { display: flex; align-items: center; gap: 10px; }
 .foot-note { font-size: 11.5px; color: var(--text-faint); }
 @media (max-width: 760px) { .foot-right .foot-note { display: none; } }
+
+/* ---------- Bibliothek: Suchzeile ---------- */
+.lib-tools { align-items: center; }
+.lib-search { position: relative; flex: 1; min-width: 0; }
+.lib-search svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+.lib-search .text-input {
+  width: 100%;
+  padding: 12px 14px 12px 38px;
+  font-size: 14.5px;
+  border-radius: 10px;
+}
+#lib-sort {
+  flex: 0 0 auto;
+  width: auto;
+  font-size: 12.5px;
+  padding: 8px 30px 8px 10px;
+  border-radius: 9px;
+}
